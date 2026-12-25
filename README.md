@@ -79,3 +79,64 @@ cargo build --release
 ## 文档
 
 - [PLAN.md](PLAN.md)：计划书 —— 目标、范围、可行性、架构、工作分解、里程碑与风险。
+
+---
+
+## 安装与卸载
+
+### 方式 A：安装脚本（到 /usr/local）
+
+```bash
+./scripts/install-arch.sh
+```
+
+### 方式 B：pacman 包
+
+```bash
+mkdir build && cp -r Cargo.toml Cargo.lock src config packaging/PKGBUILD build/
+cd build
+makepkg -si
+```
+
+### 卸载
+
+```bash
+sudo rm -f /usr/local/bin/revo
+sudo rm -rf /usr/local/share/revo-cli
+rm -rf ~/.config/revo-cli
+```
+
+---
+
+## 硬件通道前置条件
+
+| 功能 | 需要 | 命令 |
+| :--- | :--- | :--- |
+| 功耗模式 | power-profiles-daemon | `sudo pacman -S power-profiles-daemon` |
+| EC 读写 | ec_sys 写支持 | `sudo modprobe ec_sys write_support=1` |
+| 风扇曲线 | EC bank 寄存器偏移 | `OPENREVO_EC_BANK_REG=0x?? revo ...` |
+| AMD 功耗墙 | ryzenadj | `paru -S ryzenadj && sudo modprobe ryzen_smu` |
+| GPU 功耗上限 | nvidia-utils | `sudo pacman -S nvidia-utils` |
+| 显卡模式切换 | envycontrol | `paru -S envycontrol` |
+| 刷新率/翻转 | xrandr（仅 X11） | `sudo pacman -S xorg-xrandr` |
+
+---
+
+## 安全设计
+
+- 危险操作（`raw-ec write`、`gpu power-limit`、`gpu mode`）默认要求 `--yes` 或交互确认。
+- EC 扩展地址（>0xFF）在未配置 `OPENREVO_EC_BANK_REG` 时**一律拒绝写入**，不会盲写未知寄存器。
+- 风扇曲线下发前做完整安全校验（Step 0 必须为 0、温度阈值单调、控制字不为 0）。
+- 老模具（GTX 10/16、RTX 20）自动拒绝写 RAM 风扇表，保护其固件风扇状态机。
+
+---
+
+## 测试
+
+```bash
+cargo build --release --locked
+./target/release/revo status          # 冒烟
+./target/release/revo --json status | python3 -m json.tool
+```
+
+完整清单见 [docs/SMOKE.md](docs/SMOKE.md)。

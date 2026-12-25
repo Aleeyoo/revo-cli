@@ -1,6 +1,5 @@
 # Rust
 /target
-Cargo.lock
 
 # 编辑器
 .idea/

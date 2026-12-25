@@ -1,0 +1,28 @@
+# Maintainer: revo-cli contributors
+# 独立个人项目：机械革命 / 同方笔记本 Linux 命令行控制工具
+# 与上游 open-revo 在工程/发布上独立，但沿用 GPL-3.0-or-later
+
+pkgname=revo-cli
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Mechrevo / Tongfang laptop control center — Linux CLI"
+arch=('x86_64')
+url="https://example.invalid/revo-cli"
+license=('GPL-3.0-or-later')
+depends=('gcc-libs')
+makedepends=('rust' 'cargo')
+source=()
+sha256sums=()
+
+# 用法：把本仓库文件放到与 PKGBUILD 同级的构建目录后执行 `makepkg -si`。
+# 更省事的方式是直接运行 scripts/install-arch.sh（install 到 /usr/local）。
+build() {
+    cd "$srcdir"
+    cargo build --release --locked
+}
+
+package() {
+    install -Dm755 "$srcdir/target/release/revo" "$pkgdir/usr/bin/revo"
+    install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 "$srcdir/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

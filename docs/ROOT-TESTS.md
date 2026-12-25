@@ -381,7 +381,9 @@ wifi 已开启
 revo-cli main ❯ sudo "$REVO" switch set bluetooth on
 bluetooth 已开启
 ```
-## T10. 全局热键（input 组 + 物理按键）
+## T10. 全局热键（input 组 + 物理按键）— 搁置
+
+> 状态：搁置（需求未明确）。当前 `daemon` 热键回调仅打印 `[hotkey] <action>`，不执行实际动作。
 
 ```bash
 sudo usermod -aG input "$USER"

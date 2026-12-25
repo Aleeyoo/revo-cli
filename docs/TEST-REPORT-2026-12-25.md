@@ -201,7 +201,7 @@
 | T7 风扇曲线 | dry-run 通过；写入/释放被安全拒绝；错误提示引用了不存在的 PORTING.md |
 | T8 电池阈值 | 失败并保持 charge_limit / battery_limit = 100 |
 | T9 外设开关 | Wi-Fi / 蓝牙切换并恢复；camera/touchpad/win_key 失败但脏写 root 配置，已清理 |
-| T10 热键 | `usermod -aG input` 需重新登录才生效，未完成实测；已撤销组 |
+| T10 热键 | 需求未明确，搁置；当前 `daemon` 仅打印 `[hotkey] <action>`，未完成实测；已撤销 input 组 |
 | T11 安装卸载 | 未执行 |
 
 新发现问题：`switch set` 失败时仍写状态配置（已在 root 配置中复现）；`gpu power-limit` 的读回校验不兼容 Dynamic Boost 与 `Requested Power Limit: N/A`；`fan curve` 错误信息引用不存在的 `PORTING.md`。

@@ -90,6 +90,7 @@ where
     F: Fn(&str) + Send + 'static,
 {
     std::thread::spawn(move || {
+        let debug = std::env::var("REVO_DEBUG_HOTKEYS").is_ok();
         let mut files: Vec<File> = Vec::new();
         for p in find_keyboards() {
             if let Ok(f) = File::open(&p) {
@@ -99,6 +100,9 @@ where
         if files.is_empty() {
             eprintln!("[hotkey] 未找到可读键盘（需要 input 组权限，或使用 sudo / 重新登录）");
             return;
+        }
+        if debug {
+            eprintln!("[hotkey-debug] watching {} keyboard device(s)", files.len());
         }
         // 简化为单线程轮询所有键盘（非阻塞读）
         for f in &files {
@@ -123,6 +127,9 @@ where
                     let code = u16::from_ne_bytes([chunk[18], chunk[19]]);
                     let value = i32::from_ne_bytes([chunk[20], chunk[21], chunk[22], chunk[23]]);
                     if etype == EV_KEY && value == 1 {
+                        if debug {
+                            eprintln!("[hotkey-debug] key code={code}");
+                        }
                         if let Some(action) = code_to_action(code) {
                             on_action(action);
                         }

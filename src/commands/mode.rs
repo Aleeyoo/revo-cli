@@ -81,30 +81,21 @@ pub fn get(state: &AppState, json: bool) -> i32 {
     0
 }
 
-/// 应用并持久化功耗模式，返回模式名。
-pub(crate) fn set_mode(state: &AppState, mode: u8) -> Result<&'static str, String> {
-    let n = mode.clamp(1, 4);
-    apply(state, n)?;
-    state.set("power_mode", json!(n));
-    if sysfs::ac_online() {
-        state.set("power_mode_ac", json!(n));
-    } else {
-        state.set("power_mode_battery", json!(n));
-    }
-    Ok(num_to_name(n))
-}
-
 pub fn set(state: &AppState, mode: &str, json: bool) -> i32 {
     let n = match mode_to_num(mode) {
         Ok(n) => n,
         Err(e) => return fail(e, json),
     };
     let n = n.clamp(1, 4);
-    match set_mode(state, n) {
-        Ok(name) => {
-            ok(format!("功耗模式已切换为 {name}"), json);
-            0
-        }
-        Err(e) => fail(e, json),
+    if let Err(e) = apply(state, n) {
+        return fail(e, json);
     }
+    state.set("power_mode", json!(n));
+    if sysfs::ac_online() {
+        state.set("power_mode_ac", json!(n));
+    } else {
+        state.set("power_mode_battery", json!(n));
+    }
+    ok(format!("功耗模式已切换为 {}", num_to_name(n)), json);
+    0
 }

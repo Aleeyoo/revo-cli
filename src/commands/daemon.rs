@@ -6,12 +6,11 @@
 //! - `--json`：每 2 秒向 stdout 输出一行遥测 JSON
 //! - 文本：每 2 秒打印一行紧凑摘要
 //!
-//! 全局热键（evdev）命中时执行对应动作，结果打印到 stderr。
+//! 全局热键（evdev）命中时打印到 stderr。
 
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use crate::commands::hotkey;
 use crate::hal::hotkeys;
 use crate::state::AppState;
 
@@ -20,7 +19,7 @@ pub fn run(state: &AppState, json: bool) -> i32 {
 
     // evdev 全局热键线程（找不到键盘则静默退出，不影响遥测）
     hotkeys::spawn_listener(stop.clone(), move |action| {
-        hotkey::handle(action);
+        eprintln!("[hotkey] {action}");
     });
 
     let mut line = 0u64;

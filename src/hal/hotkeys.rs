@@ -26,6 +26,7 @@ fn code_to_action(code: u16) -> Option<&'static str> {
         148 => "toggle_perf",       // KEY_PROG1
         149 => "toggle_office",     // KEY_PROG2
         202 => "toggle_gpu",        // KEY_PROG3
+        203 => "mode_cycle",        // KEY_PROG4（模式切换按钮映射）
         _ => return None,
     })
 }
@@ -131,4 +132,16 @@ where
             std::thread::sleep(std::time::Duration::from_millis(30));
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn code_mapping() {
+        assert_eq!(code_to_action(203), Some("mode_cycle"));
+        assert_eq!(code_to_action(184), Some("toggle_power_mode"));
+        assert_eq!(code_to_action(999), None);
+    }
 }

@@ -226,4 +226,13 @@
   - `switch set camera off/on`、`switch set win-key off/on` 实测成功
 - 触摸板：新增 `src/hal/touchpad.rs`，按 PixArt HID feature report 7 控制开关；`switch get` 在 root 下读取实际 camera/win_key EC 状态与触摸板 HID 状态。待 root 实测 touchpad 开关。
 - 待验证：`fan curve` / `release`（受 `OPENREVO_ALLOW_FAN_TABLE=1` 门控，`0x0F5F=0x00` 暂不建议写）、`battery limit` 等扩展寄存器写入。
-- 待确认：本机物理模式切换按钮当前无功能，尚未确认其事件来源（WMI 热键 / 键盘键码），需抓取事件后再实现。
+- 模式切换按钮：已定位为 atkbd 扫描码 `e078`，已实现映射与 `daemon` 动作，见第 16 节（待用户实测）。
+
+## 16. 模式切换按钮（2026-12-25）
+
+- 实测 `dmesg`：按键时 `atkbd serio0: Unknown key pressed (translated set 2, code 0xf8)`，
+  对应扫描码 `e078`（与 `uni-4-linux` 记录的物理按键扫描码一致）。
+- 实现：`packaging/99-revo-mode-button.hwdb` 将 `e078` 映射为 `KEY_PROG4 (203)`；
+  `scripts/setup-mode-button.sh` 安装 hwdb 并立即执行 `setkeycodes e078 203`；
+  `daemon` 收到 `mode_cycle` 后循环切换 `office → balance → turbo → office`。
+- 使用：按 `docs/TESTING.md` 3.4 执行，需要 `input` 组与重新登录。

@@ -57,6 +57,7 @@
 | 键盘四分区 | ⚠️ 低 | `rgb four-zone` | 未实现（暂缓，仅四分区机型） |
 | 显卡模式切换 | ⚠️ 中 | `gpu mode` | envycontrol，重启生效 |
 | 全局热键 | ⏸ 搁置 | `daemon` | 仅 evdev 事件监听并打印动作名；动作待需求明确 |
+| 模式切换按钮 | ✅ 已实现 | `revo daemon` | EC 扫描码 `e078` → `KEY_PROG4`，循环 office/balance/turbo |
 | 裸 EC 读写 | ⚠️ 中 | `raw-ec` | acpi_call / ec_sys；危险，需 --yes 确认 |
 
 ---
@@ -164,6 +165,7 @@ revo-cli/
 - [x] `fan boost` 改为 `0x0751` bit `0x40` 读-改-写（实测 `0xA0 ↔ 0xE0`）
 - [x] 触摸板改用 PixArt HID feature report 7（实测生效）
 - [x] 摄像头 / Win 键 EC 开关（实测生效）
+- [x] 模式切换按钮：`e078 → KEY_PROG4` 映射 + `daemon` 的 `mode_cycle` 动作
 - [ ] `fan curve` / `battery limit` 的 ACPI 写入验证
 - [ ] T10 全局热键动作（需求未明确，搁置）
 

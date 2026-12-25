@@ -91,6 +91,23 @@ revo daemon             # 每 2 秒一行遥测摘要，Ctrl+C 退出
 revo --json daemon      # 每 2 秒一行 JSON（seq/ts_ms/hardware）
 ```
 
+### 模式切换按钮
+
+本机物理模式切换按钮由 EC 注入扫描码 `e078`（`dmesg` 可见 `Unknown key ... code 0xf8`），
+需要先映射为 `KEY_PROG4`：
+
+```bash
+./scripts/setup-mode-button.sh
+# 或手动：
+# sudo install -Dm644 packaging/99-revo-mode-button.hwdb /etc/udev/hwdb.d/
+# sudo systemd-hwdb update
+# sudo setkeycodes e078 203
+```
+
+启动 `revo daemon` 后，按模式按钮会循环切换 `office → balance → turbo → office`，
+并在 stderr 输出 `[hotkey] mode_cycle: 功耗模式已切换为 ...`。
+`daemon` 读取 `/dev/input/event*` 需要当前用户加入 `input` 组并重新登录。
+
 ### shell 补全
 
 ```bash
@@ -219,7 +236,7 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 
 - **键盘灯**：仅支持单区常亮、彩虹与关灯；四分区 RGB、呼吸灯、逐键灯效未实现。
 - **全局热键（T10）**：需求未明确，已搁置；`daemon` 目前只把 `[hotkey] <action>` 打印到 stderr，不执行动作。
-- **电脑模式切换按钮**：本机物理模式切换按钮当前无功能；尚未确认它产生的是 WMI 事件还是键盘键码，待抓取后实现。
+- **电脑模式切换按钮**：需先执行 `./scripts/setup-mode-button.sh` 将 EC 扫描码 `e078` 映射为 `KEY_PROG4`，并运行 `revo daemon`（需 `input` 组权限）；未映射时按钮无功能。
 - **风扇 RAM 表**：`fan curve` / `fan release` 协议尚未在 GS5AG0O 上验证；ACPI 后端默认拒绝写入，需显式设置 `OPENREVO_ALLOW_FAN_TABLE=1`。当前本机 `0x0F5F` 为 0，不建议写表。
 - **电池阈值**：ACPI 后端的 EC 写入路径尚未实测。
 - **GPU**：`gpu power-limit` 需要驱动支持 `nvidia-smi -pl`（本机驱动返回 not supported）；`gpu mode` 需要 `envycontrol`，本机未安装。

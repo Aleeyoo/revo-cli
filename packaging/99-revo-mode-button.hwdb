@@ -1,0 +1,4 @@
+# Map the Uniwill EC-injected scancode e078 (chassis mode-switch button)
+# to KEY_PROG4 (203), handled by revo daemon as mode_cycle.
+evdev:atkbd:*
+ KEYBOARD_KEY_e078=prog4

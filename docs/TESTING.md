@@ -81,6 +81,20 @@ revo --json info   | python3 -m json.tool
 | 3.2 | `timeout 4 revo --json daemon \| head -1 \| python3 -m json.tool` | 首行 JSON 可解析 |
 | 3.3 | 热键 | T10 搁置：有 input 组权限时仅会在 stderr 见到 `[hotkey] <action>` 事件打印，不执行动作 |
 
+### 3.4 模式切换按钮
+
+```bash
+./scripts/setup-mode-button.sh   # 映射 e078 -> KEY_PROG4（需要 sudo）
+# 确保当前用户在 input 组并重新登录：
+sudo usermod -aG input "$USER"
+"$PWD/target/release/revo" daemon
+# 按物理模式切换按钮
+```
+
+预期：stderr 出现 `[hotkey] mode_cycle: 功耗模式已切换为 balance` 等；
+`powerprofilesctl get` / `revo mode get` 随之变化。未映射时 dmesg 显示
+`atkbd ... Unknown key ... code 0xf8`，按钮无功能。
+
 ---
 
 ## 4. 写操作（按权限/通道逐步测试）

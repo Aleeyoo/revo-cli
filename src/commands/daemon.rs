@@ -14,13 +14,24 @@ use std::sync::Arc;
 use crate::hal::hotkeys;
 use crate::state::AppState;
 
+/// 热键线程回调：目前仅模式按钮执行动作，其余热键只打印。
+fn handle_hotkey(action: &str) {
+    if action == "mode_cycle" {
+        let state = crate::commands::state();
+        match crate::commands::mode::cycle_mode(state) {
+            Ok(msg) => eprintln!("[hotkey] mode_cycle: {msg}"),
+            Err(e) => eprintln!("[hotkey] mode_cycle 失败: {e}"),
+        }
+    } else {
+        eprintln!("[hotkey] {action}");
+    }
+}
+
 pub fn run(state: &AppState, json: bool) -> i32 {
     let stop = Arc::new(AtomicBool::new(false));
 
     // evdev 全局热键线程（找不到键盘则静默退出，不影响遥测）
-    hotkeys::spawn_listener(stop.clone(), move |action| {
-        eprintln!("[hotkey] {action}");
-    });
+    hotkeys::spawn_listener(stop.clone(), handle_hotkey);
 
     let mut line = 0u64;
     loop {

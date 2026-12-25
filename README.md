@@ -2,12 +2,9 @@
 
 机械革命 / 同方（MECHREVO / TongFang）笔记本的 **Linux 命令行控制工具**。
 
-一个独立的个人项目：把原本跑在 Tauri + React 里的笔记本控制中心，收敛成一个
-**零 GUI 依赖、单一 Rust 二进制**的 CLI，用子命令完成遥测、功耗模式、CPU 功耗墙、
-电池阈值、屏幕、键盘灯、风扇曲线、GPU 功耗上限与裸 EC 读写。
+本项目将原本运行在 Tauri + React 中的笔记本控制中心收敛为一个 **单一 Rust 二进制、零 GUI 依赖** 的 CLI，通过子命令提供实时遥测、功耗模式、CPU 功耗墙、电池阈值、显示控制、键盘灯、风扇曲线、GPU 功耗上限、外设开关与裸 EC 读写。
 
-> **当前状态：核心功能已实现。** 只读功能已在真机验证；写操作（EC / 风扇曲线 /
-> 灯效 / GPU 功耗）依赖对应硬件通道与权限，代码已实现但尚未在具备这些权限的实机上验证。
+> **当前状态**：核心功能已实现。只读功能已在真机验证；写操作（EC / 风扇曲线 / 灯效 / GPU 功耗等）依赖对应硬件通道与权限，代码已实现，尚未在具备相应权限的实机上验证。
 
 ---
 
@@ -16,7 +13,7 @@
 - **纯命令行**：`revo status`、`revo mode set turbo`、`revo battery limit 80`……
 - **单一二进制**：Rust + clap，无 Node/pnpm/WebView/GTK/WebKitGTK 依赖。
 - **独立仓库**：全新 git 历史，不指向任何上游 remote，作为个人项目独立演进。
-- **保留真正的硬件能力**：复用 Linux 硬件访问层的思路（ec_sys / sysfs / hwmon /
+- **保留真实硬件能力**：直接使用 Linux 硬件访问路径（ec_sys / sysfs / hwmon /
   hidraw / evdev / nvidia-smi / ryzenadj / envycontrol），不做 GUI 包装。
 
 ---
@@ -43,7 +40,7 @@
 
 ## 命令参考
 
-所有子命令支持全局 `--json` 输出机器可读 JSON（脚本友好）。
+除 `completions` 外，所有子命令支持全局 `--json` 输出机器可读 JSON，便于脚本调用。
 
 ### 只读
 
@@ -113,17 +110,15 @@ revo completions fish > ~/.config/fish/completions/revo.fish
 
 ## 与既有项目的关系（合规声明）
 
-本项目的硬件访问层思路来源于 GPL-3.0 的开源项目
+本项目的硬件访问层思路来源于 GPL-3.0 开源项目
 [open-revo](https://github.com/faintonce/open-revo) 及其
 [Linux 移植版](https://github.com/hene908/open-revo-archlinux)。
 
-- **组织上完全独立**：本仓库是全新 git 历史、无 upstream remote，不与上游同步；
-- **法律上仍需遵守 GPL-3.0**：因为复用了 GPL-3.0 代码，本项目同样以
-  **GPL-3.0-or-later** 开源，并保留原作者的版权声明与许可文件；
-- **形态上重写**：删除前端、Slint 挂件、插件窗口、托盘等全部 GUI 资产，仅保留
-  Linux 硬件访问层，并以 CLI 为中心重新组织。
+- **工程与发布独立**：本仓库使用全新 git 历史，不配置 upstream remote，不与上游同步。
+- **保留许可义务**：由于复用了 GPL-3.0 代码，本项目同样以 **GPL-3.0-or-later** 开源，并保留原作者的版权声明与许可文件。
+- **形态重写**：移除前端、Slint 挂件、插件窗口、托盘等全部 GUI 资产，仅保留 Linux 硬件访问层，并以 CLI 为中心重新组织。
 
-「与上游切断」指**工程与发布上的独立**，不意味着抹除版权或规避开源义务。
+这里的「独立」指工程与发布上的独立，不表示抹除版权或规避 GPL 义务。
 
 ---
 
@@ -171,14 +166,17 @@ makepkg -si
 ### 卸载
 
 ```bash
-sudo rm -f /usr/local/bin/revo
+sudo rm -f /usr/local/bin/revo /usr/local/share/man/man1/revo.1
+sudo rm -f /usr/local/share/bash-completion/completions/revo
 sudo rm -rf /usr/local/share/revo-cli
-rm -rf ~/.config/revo-cli
+rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 ```
 
 ---
 
 ## 硬件通道前置条件
+
+只读命令通常无需额外配置；以下写操作按需启用对应通道与权限。
 
 | 功能 | 需要 | 命令 |
 | :--- | :--- | :--- |
@@ -195,11 +193,11 @@ rm -rf ~/.config/revo-cli
 
 ## 安全设计
 
-- 危险操作（`raw-ec write`、`gpu power-limit`、`gpu mode`）默认要求 `--yes` 或交互确认。
-- EC 扩展地址（>0xFF）在未配置 `OPENREVO_EC_BANK_REG` 时**一律拒绝写入**，不会盲写未知寄存器。
-- 风扇曲线下发前做完整安全校验（Step 0 必须为 0、温度阈值单调、控制字不为 0）。
-- 老模具（GTX 10/16、RTX 20）自动拒绝写 RAM 风扇表，保护其固件风扇状态机。
-- GPU 功耗读数带物理合理性钳制（0~2000W），异常尖峰自动归零。
+- 危险操作（`raw-ec write`、`gpu power-limit`、`gpu mode`）必须显式确认（`--yes` 或终端交互）。
+- EC 扩展地址（>0xFF）在未配置 `OPENREVO_EC_BANK_REG` 时**一律拒绝写入**，不盲写未知寄存器。
+- 风扇曲线下发前执行完整安全校验：Step 0 必须为 0、温度阈值单调、控制字不为 0。
+- 老模具（GTX 10/16、RTX 20）自动拒绝写入 RAM 风扇表，保护固件风扇状态机。
+- GPU 功耗读数带物理合理性钳制（0~2000 W），异常尖峰自动归零。
 
 ---
 
@@ -207,11 +205,11 @@ rm -rf ~/.config/revo-cli
 
 ```bash
 cargo build --release --locked
-./target/release/revo status          # 冒烟
+./target/release/revo status          # 只读冒烟检查
 ./target/release/revo --json status | python3 -m json.tool
 ```
 
-完整清单见 [docs/SMOKE.md](docs/SMOKE.md)。手动测试步骤见 [docs/TESTING.md](docs/TESTING.md)。
+完整测试清单见 [docs/SMOKE.md](docs/SMOKE.md)，手动测试步骤见 [docs/TESTING.md](docs/TESTING.md)。
 
 ---
 
@@ -220,4 +218,5 @@ cargo build --release --locked
 - [PLAN.md](PLAN.md)：计划书 —— 目标、范围、可行性、架构、工作分解、里程碑与风险。
 - [docs/SMOKE.md](docs/SMOKE.md)：冒烟测试清单与实机验证记录。
 - [docs/TESTING.md](docs/TESTING.md)：手动测试手册（逐命令预期与判定）。
+- [docs/TEST-REPORT-2026-12-25.md](docs/TEST-REPORT-2026-12-25.md)：按 TESTING 手册执行的测试报告。
 - [man/revo.1](man/revo.1)：man page（安装后 `man revo` 查看）。

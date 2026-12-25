@@ -102,4 +102,8 @@ revo --json info | python3 -m json.tool
 - ✅ `switch set camera off/on`、`switch set win-key off/on` 经 EC 实测成功
 - ✅ 触摸板切换已改用 PixArt HID feature report 7（`src/hal/touchpad.rs`），待 root 实测
 - ✅ 模式切换按钮经 `Uniwill WMI hotkeys` 上报 `KEY_F14 (184)`，循环 office/balance/turbo 生效；Q-Key LED 随模式变化（需 root）
+- ✅ `battery limit`：80% → EC `0x07B9=0x50 / 0x07D0=0x4B / 0x07A6=0x11`，恢复 100% → `0x64 / 0x5F / 0x01`，`0x0770=0xFF`
+- ✅ `display brightness 50`：`brightness_pct: 50`（背光 48000），已恢复 100%
+- ✅ `mode set custom`：EC `0x07AB=0x10`、`0x0726=0x80`、`0x0727=0x40`（白色 Q-Key LED 覆盖），已恢复 office
+- ✅ `gpu mode hybrid --yes`：envycontrol 已安装，命令成功；`gpu status` 显示 `current_mode: hybrid`（需重启生效）
 - 详见 [TEST-REPORT-2026-12-25.md](TEST-REPORT-2026-12-25.md) 第 15 节

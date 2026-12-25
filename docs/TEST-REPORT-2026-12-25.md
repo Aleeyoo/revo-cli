@@ -247,3 +247,16 @@
 - `switch set camera` 改为 RMW `ADDR_CAMERA_CUTOFF` 的 `CAMERA_CUTOFF_BITMASK`（bit 0x08），不再整字节写 `0/1`
 - `switch set win-key` 改用 `ADDR_TRIGGER_BYTE` 的 `TRIGGER_WINLOCK` 位并通过 `ADDR_STATUS_BYTE` 的 `STATUS_WINLOCK` 读回
 - 注意：按钮 LED/EC 写入需要 root（`sudo revo daemon` 或 `sudo revo mode set ...`）
+
+## 17. 剩余写操作验证（2026-12-25）
+
+- **电池阈值**（root/ACPI）：
+  - 基线：`0x07B9=0x00`、`0x07D0=0x00`、`0x07A6=0x01`、`0x0770=0xFF`
+  - `battery limit 80` → `battery get: charge_limit 80`；EC `0x07B9=0x50`、`0x07D0=0x4B`、`0x07A6=0x11`
+  - `battery limit 100` → `0x07B9=0x64`、`0x07D0=0x5F`、`0x07A6=0x01`、`0x0770=0xFF`
+- **屏幕亮度**：`display brightness 50` → `brightness_pct: 50`、`/sys/class/backlight/intel_backlight/brightness=48000`；已恢复 100%。
+- **Custom 模式**：`mode set custom` 成功，EC `0x07AB=0x10`、`0x0726=0x80`、`0x0727=0x40`（白色 Q-Key LED 覆盖）；已切回 office。
+  - 注意：`sudo revo mode set` 的状态写入 root 配置（`/root/.config/revo-cli/config.json`），普通用户 `revo mode get` 仍读取用户配置，所以会显示旧值；硬件 EC 状态以上述读取为准。
+- **GPU 模式**：已安装 `envycontrol`，`gpu mode hybrid --yes` 成功，`gpu status` 显示 `installed: true`、`current_mode: hybrid`；需要重启后确认实际模式。
+- **Win 键**：锁定状态 `0x0768=0x01` 时 `switch get` 显示 `win_key: false`；`switch set win-key on` 已恢复（实际按键行为待人工确认）。
+- **Custom 说明**：Custom 是第 4 个功耗配置档，不是模式切换按钮；当前 CLI 未实现自定义 PL/GPU/风扇参数，按钮循环也不包含 Custom，仅 `mode set custom` 可进入并写白色 Q-Key LED。

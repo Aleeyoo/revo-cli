@@ -66,9 +66,27 @@ fn set_touchpad(state: &AppState, enable: bool) -> bool {
 fn set_win_key(state: &AppState, enable: bool) -> bool {
     let ok = {
         let mut ec = state.ec.lock();
-        registry::addr("ADDR_FN_LOCK")
-        .map(|a| ec.write(a, if enable { 0 } else { 1 }))
-        .unwrap_or(false)
+        let trigger_bit = registry::mask("TRIGGER_WINLOCK").unwrap_or(0x01) as u8;
+        let status_bit = registry::mask("STATUS_WINLOCK").unwrap_or(0x01) as u8;
+        let want_locked = !enable;
+        match (
+            registry::addr("ADDR_TRIGGER_BYTE"),
+            registry::addr("ADDR_STATUS_BYTE"),
+        ) {
+            (Some(trigger), Some(status)) => {
+                let locked = ec
+                    .read(status)
+                    .map(|v| (v & status_bit) != 0)
+                    .unwrap_or(false);
+                if locked == want_locked {
+                    true
+                } else {
+                    let cur = ec.read(trigger).unwrap_or(0);
+                    ec.write(trigger, cur | trigger_bit)
+                }
+            }
+            _ => false,
+        }
     };
     if ok {
         state.set("win_key_locked", json!(!enable));
@@ -79,9 +97,17 @@ fn set_win_key(state: &AppState, enable: bool) -> bool {
 fn set_camera(state: &AppState, enable: bool) -> bool {
     let ok = {
         let mut ec = state.ec.lock();
-        registry::addr("ADDR_CAMERA_CUTOFF")
-        .map(|a| ec.write(a, if enable { 0 } else { 1 }))
-        .unwrap_or(false)
+        let mask = registry::mask("CAMERA_CUTOFF_BITMASK").unwrap_or(0x08) as u8;
+        match registry::addr("ADDR_CAMERA_CUTOFF") {
+            Some(a) => ec
+                .read(a)
+                .map(|cur| {
+                    let next = if enable { cur & !mask } else { cur | mask };
+                    ec.write(a, next)
+                })
+                .unwrap_or(false),
+            None => false,
+        }
     };
     if ok {
         state.set("camera_enabled", json!(enable));
@@ -96,13 +122,15 @@ pub fn get(state: &AppState, json: bool) -> i32 {
     let win_key_fallback = !state.get_bool("win_key_locked", false);
     let (camera, win_key) = {
         let mut ec = state.ec.lock();
+        let camera_mask = registry::mask("CAMERA_CUTOFF_BITMASK").unwrap_or(0x08) as u8;
+        let win_mask = registry::mask("STATUS_WINLOCK").unwrap_or(0x01) as u8;
         let camera = registry::addr("ADDR_CAMERA_CUTOFF")
             .and_then(|a| ec.read(a))
-            .map(|v| v == 0)
+            .map(|v| (v & camera_mask) == 0)
             .unwrap_or(camera_fallback);
-        let win_key = registry::addr("ADDR_FN_LOCK")
+        let win_key = registry::addr("ADDR_STATUS_BYTE")
             .and_then(|a| ec.read(a))
-            .map(|v| v == 0)
+            .map(|v| (v & win_mask) == 0)
             .unwrap_or(win_key_fallback);
         (camera, win_key)
     };

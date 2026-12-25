@@ -236,3 +236,14 @@
   `scripts/setup-mode-button.sh` 安装 hwdb 并立即执行 `setkeycodes e078 203`；
   `daemon` 收到 `mode_cycle` 后循环切换 `office → balance → turbo → office`。
 - 使用：按 `docs/TESTING.md` 3.4 执行，需要 `input` 组与重新登录。
+
+### Q-Key 按钮 LED 与 EC 修正
+
+- 按 `OpenRevo` 协议补齐 `mode` 的 EC 写入：
+  - `ADDR_MODE_INDEX`（`0x07AB`）：保留 bits 7..5 与 bit0，Office/Balance 写 `0x00`、Turbo 写 `0x10`
+  - `ADDR_FAN_BOOST_CLAMP`（`0x0751`）：Q-Key LED 基础值 Office `0xA0` / Balance `0x00` / Turbo `0x10`，并保留 Fan Boost bit `0x40`
+  - `ADDR_TRIGGER_BYTE`（`0x0767`）：Office `(cur & 0x10) | 0x28`，Balance/Turbo `(cur & 0x10) | 0x20`
+  - `ADDR_TURBO_TRIGGER`：Office 置 1，其余清 0；清除/设置 Q-Key 白色覆盖位
+- `switch set camera` 改为 RMW `ADDR_CAMERA_CUTOFF` 的 `CAMERA_CUTOFF_BITMASK`（bit 0x08），不再整字节写 `0/1`
+- `switch set win-key` 改用 `ADDR_TRIGGER_BYTE` 的 `TRIGGER_WINLOCK` 位并通过 `ADDR_STATUS_BYTE` 的 `STATUS_WINLOCK` 读回
+- 注意：按钮 LED/EC 写入需要 root（`sudo revo daemon` 或 `sudo revo mode set ...`）

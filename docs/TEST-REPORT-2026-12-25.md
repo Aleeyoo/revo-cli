@@ -211,3 +211,16 @@
 - `switch set` / `fan boost`：状态仅在硬件操作成功后持久化，避免失败时把 `camera_enabled` / `touchpad_enabled` / `win_key_locked` / `fan_boost` 写进配置。非 root 验证：失败后配置文件保持不变。
 - `fan curve`：错误提示中的 `PORTING.md` 改为 README「硬件通道前置条件」。
 - `gpu power-limit`：捕获 `nvidia-smi -pl` 输出，遇到 `not supported` / `unsupported` 时明确报错；读回校验优先 `Requested Power Limit`，其次 `Current Power Limit`（并注明可能受 Dynamic Boost 影响）。单元测试 3/3 通过；root 复测确认本机驱动不支持 `nvidia-smi -pl`，工具与原始命令输出一致。
+
+## 15. 全局热键动作实现（2026-12-25）
+
+- 新增 `src/commands/hotkey.rs`：热键命中后执行实际动作，结果输出到 stderr（不污染 `--json daemon` 的 stdout 遥测流）。
+  - `toggle_power_mode`：office → balance → turbo → office 循环
+  - `toggle_perf` / `toggle_office`：切换到 turbo / office
+  - `toggle_fan_boost`：切换一键强冷
+  - `toggle_lighting`：切换键盘灯开 / 关（恢复上次颜色与亮度）
+  - `toggle_gpu`：轮换 PRIME 模式（hybrid → dgpu → igpu，需要 envycontrol + root，重启生效）
+  - `toggle_osd`：CLI 无 OSD，返回明确提示
+- 重构 `mode.rs` / `fan.rs` / `rgb.rs` 抽出无打印 helper，供 CLI 与热键共用。
+- `cargo test` 5/5 通过（新增功耗模式与 GPU 模式循环测试）。
+- 待手动验证：重新加入 `input` 组并注销重登后，按 F13–F16 观察 `[hotkey] ...` 输出。

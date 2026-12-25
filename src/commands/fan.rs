@@ -23,7 +23,7 @@ fn curve_points(v: &serde_json::Value) -> Vec<(u8, u8)> {
         .unwrap_or_default()
 }
 
-pub fn boost(state: &AppState, on: bool, json: bool) -> i32 {
+pub(crate) fn apply_boost(state: &AppState, on: bool) -> Result<String, String> {
     let mut applied = false;
     {
         let mut ec = state.ec.lock();
@@ -52,10 +52,19 @@ pub fn boost(state: &AppState, on: bool, json: bool) -> i32 {
     }
     if applied {
         state.set("fan_boost", json!(on));
-        ok(format!("一键强冷已{}", if on { "开启" } else { "关闭" }), json);
-        0
+        Ok(format!("一键强冷已{}", if on { "开启" } else { "关闭" }))
     } else {
-        fail("无法控制风扇（需要 ec_sys 写权限或 hwmon pwm 可写）", json)
+        Err("无法控制风扇（需要 ec_sys 写权限或 hwmon pwm 可写）".into())
+    }
+}
+
+pub fn boost(state: &AppState, on: bool, json: bool) -> i32 {
+    match apply_boost(state, on) {
+        Ok(msg) => {
+            ok(msg, json);
+            0
+        }
+        Err(e) => fail(e, json),
     }
 }
 

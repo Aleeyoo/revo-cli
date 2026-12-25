@@ -71,7 +71,7 @@ revo --json info   | python3 -m json.tool
 | :--- | :--- | :--- |
 | 3.1 | `timeout 4 revo daemon` | 每 2 秒一行摘要，4 秒超时退出 |
 | 3.2 | `timeout 4 revo --json daemon \| head -1 \| python3 -m json.tool` | 首行 JSON 可解析 |
-| 3.3 | 热键 | 有键盘 + input 组权限时，按 F13-F16 在 stderr 见 `[hotkey]` |
+| 3.3 | 热键 | 有键盘 + input 组权限时，按 F13-F16 在 stderr 见 `[hotkey] <action>: <结果>`（动作见 README） |
 
 ---
 

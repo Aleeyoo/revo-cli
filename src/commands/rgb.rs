@@ -17,34 +17,42 @@ fn choose_backend(state: &AppState) -> Result<(), String> {
     }
 }
 
-pub fn single_zone(state: &AppState, color: &str, brightness: u8, json: bool) -> i32 {
-    if let Err(e) = choose_backend(state) {
-        return fail(e, json);
-    }
+pub(crate) fn apply_single_zone(state: &AppState, color: &str, brightness: u8) -> Result<String, String> {
+    choose_backend(state)?;
+    let brightness = brightness.clamp(1, 4);
     if rgb::find_device().is_some() {
         let mut ls = state.lighting.lock();
         ls.kb_enabled = true;
-        ls.kb_brightness = brightness.clamp(1, 4);
+        ls.kb_brightness = brightness;
         ls.kb_color = color.to_string();
         ls.kb_effect = 1;
-        match rgb::apply_keyboard(&ls) {
-            Ok(()) => {
-                drop(ls);
-                persist_lighting(state);
-                ok(format!("键盘灯已设为 {color}（hidraw 通道）"), json);
-                0
-            }
-            Err(e) => fail(e, json),
-        }
+        rgb::apply_keyboard(&ls)?;
+        drop(ls);
+        persist_lighting(state);
+        Ok(format!("键盘灯已设为 {color}（hidraw 通道）"))
     } else {
         let mut ec = state.ec.lock();
-        match ec_rgb::apply_single_zone(&mut *ec, true, brightness.clamp(1, 4), 1, color) {
-            Ok(()) => {
-                ok(format!("键盘灯已设为 {color}（EC 通道）"), json);
-                0
-            }
-            Err(e) => fail(e, json),
+        ec_rgb::apply_single_zone(&mut *ec, true, brightness, 1, color)?;
+        drop(ec);
+        {
+            let mut ls = state.lighting.lock();
+            ls.kb_enabled = true;
+            ls.kb_brightness = brightness;
+            ls.kb_color = color.to_string();
+            ls.kb_effect = 1;
         }
+        persist_lighting(state);
+        Ok(format!("键盘灯已设为 {color}（EC 通道）"))
+    }
+}
+
+pub fn single_zone(state: &AppState, color: &str, brightness: u8, json: bool) -> i32 {
+    match apply_single_zone(state, color, brightness) {
+        Ok(msg) => {
+            ok(msg, json);
+            0
+        }
+        Err(e) => fail(e, json),
     }
 }
 
@@ -78,31 +86,38 @@ pub fn rainbow(state: &AppState, brightness: u8, json: bool) -> i32 {
     }
 }
 
-pub fn off(state: &AppState, json: bool) -> i32 {
+pub(crate) fn apply_off(state: &AppState) -> Result<String, String> {
     if rgb::find_device().is_some() {
         let mut ls = state.lighting.lock();
         ls.kb_enabled = false;
         ls.kb_brightness = 0;
-        match rgb::apply_keyboard(&ls) {
-            Ok(()) => {
-                drop(ls);
-                persist_lighting(state);
-                ok("键盘灯已关闭", json);
-                0
-            }
-            Err(e) => fail(e, json),
-        }
+        rgb::apply_keyboard(&ls)?;
+        drop(ls);
+        persist_lighting(state);
+        Ok("键盘灯已关闭".into())
     } else if state.ec.lock().available() {
         let mut ec = state.ec.lock();
-        match ec_rgb::all_off(&mut *ec) {
-            Ok(()) => {
-                ok("键盘灯已关闭", json);
-                0
-            }
-            Err(e) => fail(e, json),
+        ec_rgb::all_off(&mut *ec)?;
+        drop(ec);
+        {
+            let mut ls = state.lighting.lock();
+            ls.kb_enabled = false;
+            ls.kb_brightness = 0;
         }
+        persist_lighting(state);
+        Ok("键盘灯已关闭".into())
     } else {
-        fail("未找到灯控通道", json)
+        Err("未找到灯控通道".into())
+    }
+}
+
+pub fn off(state: &AppState, json: bool) -> i32 {
+    match apply_off(state) {
+        Ok(msg) => {
+            ok(msg, json);
+            0
+        }
+        Err(e) => fail(e, json),
     }
 }
 

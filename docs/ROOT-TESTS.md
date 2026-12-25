@@ -394,7 +394,7 @@ id -nG | grep input
 预期：
 
 - `id -nG` 结果包含 `input`。
-- 按 F13 / F14 / F15 / F16 时，stderr 分别出现 `[hotkey] toggle_osd` / `toggle_power_mode` / `toggle_fan_boost` / `toggle_lighting`；Ctrl+C 退出 `daemon`。
+- 按 F13 / F14 / F15 / F16 时，stderr 应出现类似 `[hotkey] toggle_power_mode: 功耗模式已切换为 balance` 的“动作 + 结果”；F13 提示 CLI 无 OSD；动作失败时显示 `[hotkey] <action> 失败: <原因>`。Ctrl+C 退出 `daemon`。
 - 若键盘没有 F13-F16，可跳过并在结果中说明。
 
 > 说明：`usermod -aG input` 对当前已登录会话不生效，`id -nG | grep input` 为空是正常现象；需要注销并重新登录（或重启）后再验证。

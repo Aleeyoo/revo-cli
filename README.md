@@ -89,6 +89,18 @@ revo daemon             # 每 2 秒一行遥测摘要，Ctrl+C 退出
 revo --json daemon      # 每 2 秒一行 JSON（seq/ts_ms/hardware）
 ```
 
+`revo daemon` 同时监听 `/dev/input/event*` 全局热键（需要 `input` 组权限）。命中后执行动作并把结果输出到 stderr：
+
+| 按键 | 动作 | 行为 |
+| :--- | :--- | :--- |
+| F13 | `toggle_osd` | CLI 无 OSD，提示不支持 |
+| F14 | `toggle_power_mode` | office → balance → turbo → office |
+| F15 | `toggle_fan_boost` | 切换一键强冷 |
+| F16 | `toggle_lighting` | 切换键盘灯开 / 关（恢复上次颜色与亮度） |
+| KEY_PROG1 | `toggle_perf` | 切换到 turbo |
+| KEY_PROG2 | `toggle_office` | 切换到 office |
+| KEY_PROG3 | `toggle_gpu` | 轮换 PRIME 模式（需 envycontrol + root，重启生效） |
+
 ### shell 补全
 
 ```bash

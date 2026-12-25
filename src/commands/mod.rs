@@ -7,6 +7,7 @@ pub mod daemon;
 pub mod display;
 pub mod fan;
 pub mod gpu;
+pub mod hotkey;
 pub mod info;
 pub mod mode;
 pub mod raw_ec;

@@ -179,10 +179,10 @@ pub fn table_accessible(ec: &mut EcDev) -> bool {
 /// 读取当前 EC 中的风扇表（用于备份 / 诊断）。
 pub fn read_from_ec(ec: &mut EcDev) -> Result<FanTable, String> {
     if !ec.available() {
-        return Err("EC 不可用".into());
+        return Err("EC 不可用：请 sudo modprobe acpi_call（推荐）或 ec_sys write_support=1".into());
     }
     if !table_accessible(ec) {
-        return Err("无法访问 RAM 风扇表（需设置 OPENREVO_EC_BANK_REG）".into());
+        return Err("无法访问 RAM 风扇表（需 acpi_call 或 OPENREVO_EC_BANK_REG）".into());
     }
 
     fn read16(ec: &mut EcDev, base: u32) -> [u8; STEPS] {
@@ -213,14 +213,14 @@ pub fn read_from_ec(ec: &mut EcDev) -> Result<FanTable, String> {
 /// 按官方时序把表提交进 EC 活动控制器。
 pub fn apply_to_ec(ec: &mut EcDev, t: &FanTable) -> Result<(), String> {
     if !ec.available() {
-        return Err("EC 不可用：请 sudo modprobe ec_sys write_support=1".into());
+        return Err("EC 不可用：请 sudo modprobe acpi_call（推荐）或 ec_sys write_support=1，并以 root 运行".into());
     }
     if !ec.writable() {
-        return Err("EC 为只读：需要 write_support=1 且具备写权限".into());
+        return Err("EC 为只读：需要 root 权限与 acpi_call / ec_sys write_support=1".into());
     }
     if !table_accessible(ec) {
         return Err(
-            "无法访问 RAM 风扇表 0x0F00。该区域属扩展地址，需要配置机型 bank 寄存器：\
+            "无法访问 RAM 风扇表 0x0F00。需要 acpi_call 或 ec_sys + bank 寄存器：\
              OPENREVO_EC_BANK_REG=0x??（见 README「硬件通道前置条件」）"
                 .into(),
         );
@@ -307,12 +307,12 @@ pub fn apply_to_ec(ec: &mut EcDev, t: &FanTable) -> Result<(), String> {
 pub fn release(ec: &mut EcDev) -> Result<(), String> {
     let latch = addr("ADDR_FAN_TABLE_LATCH")?;
     if !ec.available() || !ec.writable() {
-        return Err("EC 不可写".into());
+        return Err("EC 不可写（需要 root 权限与 acpi_call/ec_sys）".into());
     }
     if ec.write(latch, 0x00) {
         Ok(())
     } else {
-        Err("释放风扇表锁存失败（扩展地址需 bank 配置）".into())
+        Err("释放风扇表锁存失败（需要 acpi_call 或 ec_sys + bank 配置）".into())
     }
 }
 

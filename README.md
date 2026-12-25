@@ -244,8 +244,7 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 - **全局热键（T10）**：需求未明确，已搁置；`daemon` 目前只把 `[hotkey] <action>` 打印到 stderr，不执行动作。
 - **电脑模式切换按钮**：通过 WMI 热键 `KEY_F14` 上报，运行 `revo daemon`（需 `input` 组权限）即可；按钮 LED 随模式变化需要 root/EC 权限。若机型以 `e078` 上报，可运行 `./scripts/setup-mode-button.sh` 作为后备映射。
 - **风扇 RAM 表**：`fan curve` / `fan release` 协议尚未在 GS5AG0O 上验证；ACPI 后端默认拒绝写入，需显式设置 `OPENREVO_ALLOW_FAN_TABLE=1`。当前本机 `0x0F5F` 为 0，不建议写表。
-- **电池阈值**：ACPI 后端的 EC 写入路径尚未实测。
-- **GPU**：`gpu power-limit` 需要驱动支持 `nvidia-smi -pl`（本机驱动返回 not supported）；`gpu mode` 需要 `envycontrol`，本机未安装。
+- **GPU**：`gpu power-limit` 需要驱动支持 `nvidia-smi -pl`（本机驱动返回 not supported）；`gpu mode` 已安装 `envycontrol`，`gpu mode hybrid --yes` 命令已通过，实际 PRIME 模式需重启后确认。
 - **显示刷新 / 翻转**：仅支持 X11/xrandr，Wayland 下不可用。
 - **机型数据**：`config/models.json` 暂无 `GS5AG0O` 精确条目，目前回退匹配 `JIAOLONG Series-X6xR55xK-B2`；本机 EC 指纹实际与 GM5AG0O 一致（project `0x10` / keyboard `0x01` / support `0x94`）。
 - **权限**：非 root 无法访问 EC（acpi_call / ec_sys）、hidraw、背光与 RAPL，`switch get` 和 `cpu.power_w` 会回退到配置值或显示 `0.0`。

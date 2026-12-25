@@ -132,7 +132,7 @@ revo-cli/
 - [x] `info` 机型库 / 预设查询（真机验证：极光 Pro GS5AG0O）
 - [x] `hal::hwmon`、`hal::sysfs`、`hal::gpu`（读路径）
 
-### 阶段 2：常用写操作 ✅（mode / cpu 已实测，battery / display 待补测）
+### 阶段 2：常用写操作 ✅（mode / cpu / battery / display 已实测）
 - [x] `mode` 功耗模式
 - [x] `battery` 阈值
 - [x] `display` 亮度 / 刷新率 / 翻转
@@ -144,7 +144,7 @@ revo-cli/
 - [x] `fan curve`（EC 风扇表，含 bank 未配置时拒绝写入 + --dry-run）
 - [ ] `rgb four-zone`（暂缓，仅四分区机型）
 
-### 阶段 4：GPU 与高级 / 危险操作 ✅（switch / raw-ec 部分实测，GPU 受限）
+### 阶段 4：GPU 与高级 / 危险操作 ✅（switch / raw-ec 部分实测；gpu mode 命令已通、待重启；power-limit 驱动不支持）
 - [x] `gpu power-limit`（sudo nvidia-smi，读回校验）
 - [x] `gpu mode`（envycontrol）
 - [x] `raw-ec read/write`（--yes 保护，已冒烟验证拒绝路径）

@@ -223,4 +223,5 @@ cargo build --release --locked
 - [docs/SMOKE.md](docs/SMOKE.md)：冒烟测试清单与实机验证记录。
 - [docs/TESTING.md](docs/TESTING.md)：手动测试手册（逐命令预期与判定）。
 - [docs/TEST-REPORT-2026-12-25.md](docs/TEST-REPORT-2026-12-25.md)：按 TESTING 手册执行的测试报告。
+- [docs/ROOT-TESTS.md](docs/ROOT-TESTS.md)：需要 root / input 组的手动测试清单（命令与预期结果）。
 - [man/revo.1](man/revo.1)：man page（安装后 `man revo` 查看）。

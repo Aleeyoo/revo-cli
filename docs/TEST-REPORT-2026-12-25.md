@@ -186,3 +186,22 @@
 - `cargo build --release --locked` 通过
 - 10 个只读子命令 `--json` 输出全部可解析
 - 安全拒绝路径 5.1–5.5 退出码均为 1，输出符合预期
+## 13. root 手动测试结果（2026-12-25）
+
+详见 [ROOT-TESTS.md](ROOT-TESTS.md)。
+
+| 测试项 | 结果 |
+| :--- | :--- |
+| T1 屏幕亮度 | 恢复 100% |
+| T2 CPU 功耗墙 | 45/75 成功，恢复 95/95 |
+| T3 GPU 功耗上限 | 命令执行后 Readback 被 Dynamic Boost 干扰（Current 115~140W，Requested 恒 N/A），未确认设置生效 |
+| T4 EC 读取 | 0x4F 可读（值在 0x28/0x20 间变化）；0x0740 被安全拒绝 |
+| T5 EC 写入 | 命令返回成功但读回仍为 0x20（注意写入值用了 0x4F 而非原值 0x20，硬件未改变） |
+| T6 键盘灯 | 无 bank 时均安全拒绝（5 字节失败） |
+| T7 风扇曲线 | dry-run 通过；写入/释放被安全拒绝；错误提示引用了不存在的 PORTING.md |
+| T8 电池阈值 | 失败并保持 charge_limit / battery_limit = 100 |
+| T9 外设开关 | Wi-Fi / 蓝牙切换并恢复；camera/touchpad/win_key 失败但脏写 root 配置，已清理 |
+| T10 热键 | `usermod -aG input` 需重新登录才生效，未完成实测；已撤销组 |
+| T11 安装卸载 | 未执行 |
+
+新发现问题：`switch set` 失败时仍写状态配置（已在 root 配置中复现）；`gpu power-limit` 的读回校验不兼容 Dynamic Boost 与 `Requested Power Limit: N/A`；`fan curve` 错误信息引用不存在的 `PORTING.md`。

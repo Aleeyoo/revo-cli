@@ -57,7 +57,7 @@
 | 键盘四分区 | ⚠️ 低 | `rgb four-zone` | 未实现（暂缓，仅四分区机型） |
 | 显卡模式切换 | ⚠️ 中 | `gpu mode` | envycontrol，重启生效 |
 | 全局热键 | ⏸ 搁置 | `daemon` | 仅 evdev 事件监听并打印动作名；动作待需求明确 |
-| 模式切换按钮 | ✅ 已实现 | `revo daemon` | EC 扫描码 `e078` → `KEY_PROG4`，循环 office/balance/turbo；Q-Key LED 需 root |
+| 模式切换按钮 | ✅ 已实现 | `revo daemon` | WMI 热键 `KEY_F14`（184）循环 office/balance/turbo；Q-Key LED 需 root |
 | 裸 EC 读写 | ⚠️ 中 | `raw-ec` | acpi_call / ec_sys；危险，需 --yes 确认 |
 
 ---

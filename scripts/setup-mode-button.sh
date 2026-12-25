@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# 将 Uniwill EC 注入的 e078 扫描码映射为 KEY_PROG4（203），
-# 供 `revo daemon` 处理物理模式切换按钮。
+# 后备脚本：仅当模式按钮在 dmesg 中表现为 atkbd 未知扫描码 e078 时需要。
+# 本机 GS5AG0O 通过 Uniwill WMI hotkeys 直接上报 KEY_F14 (184)，无需运行本脚本。
+# 将 e078 映射为 KEY_PROG4（203）后，`revo daemon` 同样会处理。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

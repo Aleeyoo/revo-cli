@@ -230,12 +230,12 @@
 
 ## 16. 模式切换按钮（2026-12-25）
 
-- 实测 `dmesg`：按键时 `atkbd serio0: Unknown key pressed (translated set 2, code 0xf8)`，
-  对应扫描码 `e078`（与 `uni-4-linux` 记录的物理按键扫描码一致）。
-- 实现：`packaging/99-revo-mode-button.hwdb` 将 `e078` 映射为 `KEY_PROG4 (203)`；
-  `scripts/setup-mode-button.sh` 安装 hwdb 并立即执行 `setkeycodes e078 203`；
-  `daemon` 收到 `mode_cycle` 后循环切换 `office → balance → turbo → office`。
-- 使用：按 `docs/TESTING.md` 3.4 执行，需要 `input` 组与重新登录。
+- 实测确认：模式按钮经 `Uniwill WMI hotkeys`（event10）上报 `KEY_F14`（keycode `184`）；
+  `daemon` 原本只监听含 `KEY_A` 的键盘，已扩展为同时纳入支持 F13–F16 / KEY_PROG1–4 的热键设备。
+- 实现：`daemon` 收到 `mode_cycle` / `toggle_power_mode` 后循环切换 `office → balance → turbo → office`，
+  并通过 EC 写入 Q-Key LED / MODE_INDEX / TRIGGER_BYTE 等寄存器（Office 低亮 / Balance 中亮 / Turbo 高亮，需 root）。
+- 后备：若其他机型以 `atkbd` 扫描码 `e078` 上报，可用 `scripts/setup-mode-button.sh` 映射为 `KEY_PROG4 (203)`。
+- 使用：按 `docs/TESTING.md` 3.4 执行；按钮切换与 Q-Key LED 均已实测生效。
 
 ### Q-Key 按钮 LED 与 EC 修正
 

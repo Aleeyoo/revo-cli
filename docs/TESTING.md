@@ -84,16 +84,18 @@ revo --json info   | python3 -m json.tool
 ### 3.4 模式切换按钮
 
 ```bash
-./scripts/setup-mode-button.sh   # 映射 e078 -> KEY_PROG4（需要 sudo）
 # 确保当前用户在 input 组并重新登录：
 sudo usermod -aG input "$USER"
-"$PWD/target/release/revo" daemon
+REVO_DEBUG_HOTKEYS=1 "$PWD/target/release/revo" daemon
 # 按物理模式切换按钮
 ```
 
-预期：stderr 出现 `[hotkey] mode_cycle: 功耗模式已切换为 balance` 等；
-`powerprofilesctl get` / `revo mode get` 随之变化。未映射时 dmesg 显示
-`atkbd ... Unknown key ... code 0xf8`，按钮无功能。
+预期：stderr 出现 `[hotkey-debug] key code=184` 与
+`[hotkey] toggle_power_mode: 功耗模式已切换为 balance` 等；
+`powerprofilesctl get` / `revo mode get` 随之变化。Q-Key LED 随模式变化需要
+root/EC 权限（`sudo revo daemon` 或 `sudo revo mode set ...`）。
+若某机型 dmesg 显示 `atkbd ... Unknown key ... code 0xf8`，运行
+`./scripts/setup-mode-button.sh` 将 `e078` 映射为 `KEY_PROG4` 作为后备。
 
 ---
 

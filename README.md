@@ -4,7 +4,7 @@
 
 本项目将原本运行在 Tauri + React 中的笔记本控制中心收敛为一个 **单一 Rust 二进制、零 GUI 依赖** 的 CLI，通过子命令提供实时遥测、功耗模式、CPU 功耗墙、电池阈值、显示控制、键盘灯、风扇曲线、GPU 功耗上限、外设开关与裸 EC 读写。
 
-> **当前状态**：核心功能已实现。只读功能、ACPI EC 读取、单区键盘灯、一键强冷、摄像头 / Win 键开关与触摸板 HID 开关已在真机验证；风扇曲线、电池阈值、GPU 功耗、PRIME 切换等受驱动 / 权限 / 协议限制，部分尚未实机验证。
+> **当前状态**：核心功能已实现。只读功能、ACPI EC 读取、单区键盘灯、一键强冷、摄像头 / Win 键开关、触摸板 HID 开关、物理模式切换按钮与 Q-Key LED 已在真机验证；风扇曲线、电池阈值、GPU 功耗、PRIME 切换等受驱动 / 权限 / 协议限制，部分尚未实机验证。
 
 ---
 
@@ -93,8 +93,10 @@ revo --json daemon      # 每 2 秒一行 JSON（seq/ts_ms/hardware）
 
 ### 模式切换按钮
 
-本机物理模式切换按钮由 EC 注入扫描码 `e078`（`dmesg` 可见 `Unknown key ... code 0xf8`），
-需要先映射为 `KEY_PROG4`：
+本机物理模式切换按钮通过 `Uniwill WMI hotkeys` 上报为 `KEY_F14`（keycode `184`），
+`revo daemon` 监听 AT 键盘与 WMI 热键设备后即可处理，无需额外映射。
+如果其他机型在 `dmesg` 中显示为 `atkbd ... Unknown key ... code 0xf8`（扫描码 `e078`），
+可运行下面的脚本将其映射为 `KEY_PROG4`（`daemon` 同样处理）：
 
 ```bash
 ./scripts/setup-mode-button.sh
@@ -105,7 +107,7 @@ revo --json daemon      # 每 2 秒一行 JSON（seq/ts_ms/hardware）
 ```
 
 启动 `revo daemon` 后，按模式按钮会循环切换 `office → balance → turbo → office`，
-并在 stderr 输出 `[hotkey] mode_cycle: 功耗模式已切换为 ...`。
+并在 stderr 输出 `[hotkey] toggle_power_mode: 功耗模式已切换为 ...`（或 `mode_cycle`）。
 `daemon` 读取 `/dev/input/event*` 需要当前用户加入 `input` 组并重新登录。
 模式切换的 Q-Key 按钮 LED 通过 EC 写入（Office 低亮 / Balance 中亮 / Turbo 高亮），
 需要 root 权限（`sudo revo daemon`）才能随按钮变化。
@@ -238,7 +240,7 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 
 - **键盘灯**：仅支持单区常亮、彩虹与关灯；四分区 RGB、呼吸灯、逐键灯效未实现。
 - **全局热键（T10）**：需求未明确，已搁置；`daemon` 目前只把 `[hotkey] <action>` 打印到 stderr，不执行动作。
-- **电脑模式切换按钮**：需先执行 `./scripts/setup-mode-button.sh` 将 EC 扫描码 `e078` 映射为 `KEY_PROG4`，并运行 `revo daemon`（需 `input` 组权限）；按钮 LED 随模式变化需要 root/EC 权限；未映射时按钮无功能。
+- **电脑模式切换按钮**：通过 WMI 热键 `KEY_F14` 上报，运行 `revo daemon`（需 `input` 组权限）即可；按钮 LED 随模式变化需要 root/EC 权限。若机型以 `e078` 上报，可运行 `./scripts/setup-mode-button.sh` 作为后备映射。
 - **风扇 RAM 表**：`fan curve` / `fan release` 协议尚未在 GS5AG0O 上验证；ACPI 后端默认拒绝写入，需显式设置 `OPENREVO_ALLOW_FAN_TABLE=1`。当前本机 `0x0F5F` 为 0，不建议写表。
 - **电池阈值**：ACPI 后端的 EC 写入路径尚未实测。
 - **GPU**：`gpu power-limit` 需要驱动支持 `nvidia-smi -pl`（本机驱动返回 not supported）；`gpu mode` 需要 `envycontrol`，本机未安装。

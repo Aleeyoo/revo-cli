@@ -42,7 +42,7 @@ fn find_keyboards() -> Vec<PathBuf> {
             continue;
         }
         let path = e.path();
-        // 通过 EVIOCGKEY 能力位判断是否为键盘（含 KEY_A）
+        // 通过 EVIOCGBIT 能力位判断是否为键盘或热键设备（含 KEY_A 或监听键）
         if is_keyboard(&path) {
             out.push(path);
         }
@@ -63,11 +63,20 @@ fn is_keyboard(path: &PathBuf) -> bool {
         // bit1 = EV_KEY
         return false;
     }
-    // 查询按键位图，确认有字母键（KEY_A=30）
+    // 查询按键位图，确认有字母键（KEY_A=30）或我们关注的媒体/热键
     let mut keybits = [0u8; 96];
     let req = eviocgbit(1, 96);
     let ok = unsafe { libc::ioctl(f.as_raw_fd(), req, keybits.as_mut_ptr()) } >= 0;
-    ok && (keybits[30 / 8] & (1 << (30 % 8))) != 0
+    if !ok {
+        return false;
+    }
+    let has_key = |k: u16| -> bool {
+        (keybits[(k / 8) as usize] & (1 << (k % 8))) != 0
+    };
+    has_key(30) // KEY_A
+        || [183u16, 184, 185, 186, 148, 149, 202, 203]
+            .iter()
+            .any(|k| has_key(*k))
 }
 
 fn eviocgbit(ev: u8, len: usize) -> libc::c_ulong {

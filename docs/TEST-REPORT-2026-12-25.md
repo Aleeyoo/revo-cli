@@ -226,3 +226,4 @@
   - `switch set camera off/on`、`switch set win-key off/on` 实测成功
 - 触摸板：新增 `src/hal/touchpad.rs`，按 PixArt HID feature report 7 控制开关；`switch get` 在 root 下读取实际 camera/win_key EC 状态与触摸板 HID 状态。待 root 实测 touchpad 开关。
 - 待验证：`fan curve` / `release`（受 `OPENREVO_ALLOW_FAN_TABLE=1` 门控，`0x0F5F=0x00` 暂不建议写）、`battery limit` 等扩展寄存器写入。
+- 待确认：本机物理模式切换按钮当前无功能，尚未确认其事件来源（WMI 热键 / 键盘键码），需抓取事件后再实现。

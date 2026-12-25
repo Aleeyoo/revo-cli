@@ -219,6 +219,7 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 
 - **键盘灯**：仅支持单区常亮、彩虹与关灯；四分区 RGB、呼吸灯、逐键灯效未实现。
 - **全局热键（T10）**：需求未明确，已搁置；`daemon` 目前只把 `[hotkey] <action>` 打印到 stderr，不执行动作。
+- **电脑模式切换按钮**：本机物理模式切换按钮当前无功能；尚未确认它产生的是 WMI 事件还是键盘键码，待抓取后实现。
 - **风扇 RAM 表**：`fan curve` / `fan release` 协议尚未在 GS5AG0O 上验证；ACPI 后端默认拒绝写入，需显式设置 `OPENREVO_ALLOW_FAN_TABLE=1`。当前本机 `0x0F5F` 为 0，不建议写表。
 - **电池阈值**：ACPI 后端的 EC 写入路径尚未实测。
 - **GPU**：`gpu power-limit` 需要驱动支持 `nvidia-smi -pl`（本机驱动返回 not supported）；`gpu mode` 需要 `envycontrol`，本机未安装。

@@ -227,8 +227,8 @@ pub struct CpuSampler {
     last_idle: u64,
     last_uj: u64,
     last_t: Instant,
-    pub usage: f32,
-    pub watts: f32,
+    pub usage: f64,
+    pub watts: f64,
 }
 
 impl CpuSampler {
@@ -244,7 +244,7 @@ impl CpuSampler {
     }
 
     /// 返回 (usage%, package watts)。
-    pub fn sample(&mut self) -> (f32, f32) {
+    pub fn sample(&mut self) -> (f64, f64) {
         if let Ok(s) = std::fs::read_to_string("/proc/stat") {
             if let Some(line) = s.lines().find(|l| l.starts_with("cpu ")) {
                 let nums: Vec<u64> = line
@@ -258,7 +258,7 @@ impl CpuSampler {
                     let dt = total.saturating_sub(self.last_total);
                     let di = idle.saturating_sub(self.last_idle);
                     if dt > 0 {
-                        self.usage = ((dt - di) as f32 / dt as f32 * 100.0).clamp(0.0, 100.0);
+                        self.usage = ((dt - di) as f64 / dt as f64 * 100.0).clamp(0.0, 100.0);
                     }
                     self.last_total = total;
                     self.last_idle = idle;
@@ -279,7 +279,7 @@ impl CpuSampler {
                 self.last_t = now;
             } else if dt > 0.2 && self.last_uj > 0 {
                 let duj = (uj - self.last_uj) as f64;
-                self.watts = (duj / 1_000_000.0 / dt) as f32;
+                self.watts = duj / 1_000_000.0 / dt;
                 self.last_t = now;
                 self.last_uj = uj;
             } else if self.last_uj == 0 {
@@ -288,7 +288,7 @@ impl CpuSampler {
             }
         } else if let Some(uw) = read_power_uw() {
             // 没有能量计数器，但有直接功率读数（zenpower 等）
-            self.watts = uw as f32 / 1_000_000.0;
+            self.watts = uw as f64 / 1_000_000.0;
         }
 
         (self.usage, self.watts)

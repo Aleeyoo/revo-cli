@@ -89,3 +89,4 @@ revo --json info | python3 -m json.tool
 - ⚠️ `daemon | head -1` 时触发 broken pipe panic（首行 JSON 仍可解析）
 - ⚠️ 观察到 GPU `power_w` 偶发 752.7W 读数（随后恢复 12.2~12.4W）；`battery limit` 失败后仍把配置值写成 80
 - ⏳ 其余写操作（亮度/CPU/GPU 功耗/灯效/raw-ec/风扇写入）因缺少 root、EC、hidraw 与 envycontrol 权限/通道，仅验证了安全拒绝路径
+- 后续修复与复验见 [TEST-REPORT-2026-12-25.md](TEST-REPORT-2026-12-25.md) 第 12 节：broken pipe、CPU 浮点噪声、battery 配置副作用、GPU 功耗钳制与 `power_limit_w` 回退

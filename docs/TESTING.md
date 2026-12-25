@@ -53,6 +53,8 @@ export PATH="$PWD/target/release:$PATH"
 | 2.9 | `revo switch get` | Wi-Fi / 蓝牙 / 触控板 / Win 键 / 摄像头 |
 | 2.10 | `revo gpu status` | 有独显：名称/温度/功耗/范围；无独显：`present:false` |
 
+> 注：非 root 下 Intel RAPL `energy_uj` 常为 root-only，`cpu.power_w` 可能显示 `0.0`。
+
 ### 2.x JSON 模式
 
 ```bash
@@ -67,7 +69,7 @@ revo --json info   | python3 -m json.tool
 | # | 命令 | 预期 |
 | :--- | :--- | :--- |
 | 3.1 | `timeout 4 revo daemon` | 每 2 秒一行摘要，4 秒超时退出 |
-| 3.2 | `timeout 4 revo --json daemon | head -1 | python3 -m json.tool` | 首行 JSON 可解析 |
+| 3.2 | `timeout 4 revo --json daemon \| head -1 \| python3 -m json.tool` | 首行 JSON 可解析 |
 | 3.3 | 热键 | 有键盘 + input 组权限时，按 F13-F16 在 stderr 见 `[hotkey]` |
 
 ---
@@ -161,7 +163,7 @@ revo fan curve curve.json             # 真正写入
 revo fan release                      # 交还固件
 ```
 
-预期：`--dry-run` 打印表快照；未配 bank 时真正写入被明确拒绝。
+预期：`--dry-run` 打印表快照；未配 bank 或 EC 不可用时真正写入被明确拒绝。
 
 ---
 
@@ -169,10 +171,10 @@ revo fan release                      # 交还固件
 
 | # | 命令 | 预期退出码 | 预期输出 |
 | :--- | :--- | :--- | :--- |
-| 5.1 | `printf 'n\n' | revo raw-ec write 0x4F 1` | 1 | 交互询问后「已取消」 |
+| 5.1 | `printf 'n\n' \| revo raw-ec write 0x4F 1` | 1 | 交互询问后「已取消」 |
 | 5.2 | `revo raw-ec read 0x4F`（无 ec_sys） | 1 | 提示需 ec_sys |
-| 5.3 | `revo fan curve x.json`（无 bank） | 1 | 明确拒绝写入 |
-| 5.4 | `revo gpu power-limit 120`（无 root） | 1 | 给 sudo 指引 |
+| 5.3 | 先按 4.8 准备有效 `curve.json`，再 `revo fan curve curve.json`（无 bank / 无 EC） | 1 | 明确拒绝写入（EC 不可用或 bank 未配置） |
+| 5.4 | `revo gpu power-limit 120 --yes`（无 root） | 1 | 给 sudo 指引（不加 `--yes` 时会先询问确认） |
 | 5.5 | `revo mode set bogus` | 1 | 未知模式提示 |
 
 ---

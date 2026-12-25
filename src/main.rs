@@ -13,7 +13,16 @@ use clap::Parser;
 use cli::{Cli, Command};
 use crate::commands::state as app_state;
 
+/// 恢复默认 SIGPIPE 行为：管道消费方提前关闭时安静退出，
+/// 避免 `revo daemon | head -1` 这类用法触发 println! panic。
+fn reset_sigpipe() {
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
 fn main() {
+    reset_sigpipe();
     let cli = Cli::parse();
     let json = cli.json;
     let state = app_state();

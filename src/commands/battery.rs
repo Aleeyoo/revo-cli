@@ -29,8 +29,8 @@ pub fn set_limit(state: &AppState, percent: u8, json: bool) -> i32 {
             }
         }
     }
-    state.set("battery_limit", json!(limit));
     if sys_ok || ec_ok {
+        state.set("battery_limit", json!(limit));
         ok(format!("电池充电上限已设置为 {limit}%"), json);
         0
     } else {

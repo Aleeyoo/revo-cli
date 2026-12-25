@@ -34,7 +34,7 @@
 | 外设开关 | `revo switch get/set` | Wi-Fi / 蓝牙 / 触控板 / Win 键 / 摄像头 |
 | 裸 EC | `revo raw-ec read/write` | 危险，需 `--yes` 确认 |
 | 守护进程 | `revo daemon` | 周期遥测流 + evdev 全局热键 |
-| 补全 | `revo completions bash|zsh|fish` | 生成 shell 补全脚本 |
+| 补全 | `revo completions bash/zsh/fish` | 生成 shell 补全脚本 |
 
 ---
 
@@ -189,6 +189,10 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 | 刷新率/翻转 | xrandr（仅 X11） | `sudo pacman -S xorg-xrandr` |
 | 全局热键 | input 组权限 | `sudo usermod -aG input "$USER"` |
 
+> 注：在 Intel 平台上，`revo status` 的 `cpu.power_w` 依赖
+> `/sys/class/powercap/intel-rapl:0/energy_uj`；该文件通常仅 root 可读，
+> 非 root 运行时该字段可能显示 `0.0`。
+
 ---
 
 ## 安全设计
@@ -197,7 +201,7 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 - EC 扩展地址（>0xFF）在未配置 `OPENREVO_EC_BANK_REG` 时**一律拒绝写入**，不盲写未知寄存器。
 - 风扇曲线下发前执行完整安全校验：Step 0 必须为 0、温度阈值单调、控制字不为 0。
 - 老模具（GTX 10/16、RTX 20）自动拒绝写入 RAM 风扇表，保护固件风扇状态机。
-- GPU 功耗读数带物理合理性钳制（0~2000 W），异常尖峰自动归零。
+- GPU 功耗读数带物理合理性钳制（0~500 W），异常尖峰自动归零。
 
 ---
 

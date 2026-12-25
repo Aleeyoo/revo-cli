@@ -166,3 +166,22 @@
 | 风扇曲线 / 释放 / 强冷 | ❌ 否（EC 不可写） |
 | 裸 EC 读写 | ❌ 否（EC 不可写） |
 | 全局热键 | ❌ 否（不在 input 组，未模拟按键） |
+## 12. 修复复验（2026-12-25）
+
+针对第 10 节问题的修复与复验：
+
+| 问题 | 修复内容 | 复验结果 |
+| :--- | :--- | :--- |
+| 1. daemon broken pipe panic | `main` 启动时恢复 SIGPIPE 默认处理 | `timeout 4 revo --json daemon \| head -1 \| python3 -m json.tool` 管道退出码 0，无 panic / core dump |
+| 2. CPU 占用率浮点噪声 | `CpuSampler` 的 `usage` / `watts` 改为 `f64` | `--json status` 输出 `12.1`、`14.8` 等，文本与 JSON 无 `...999` 噪声 |
+| 3. `battery limit` 失败仍写配置 | 仅硬件写入成功后持久化 `battery_limit` | `battery limit 80` 退出码 1，`battery get` 仍为 100，配置文件未变化 |
+| 4. GPU 功耗尖峰钳制过宽 | `round1` 上限从 2000W 收紧到 500W；新增单元测试 | `cargo test` 2/2 通过（含 `round1(752.7) == 0.0`） |
+| 6. `power_limit_w` 恒为 0.0 | CSV `power.limit` 不可用时回退解析 `nvidia-smi -q -d POWER` 的 Current Power Limit | `gpu status` 返回当前值（空闲 115.0W；负载下随 Dynamic Boost 变化为 132~140W） |
+| 5. Intel 非 root CPU 功耗 0.0 | 环境限制，无法在无 root 下读取；已在 README 与 TESTING 中说明 | 仍为 0.0，属已知限制 |
+| 文档不一致 | 更新 TESTING 3.2/2.x/4.8/5.1/5.3/5.4 说明 | 已修正 |
+
+额外验证：
+
+- `cargo build --release --locked` 通过
+- 10 个只读子命令 `--json` 输出全部可解析
+- 安全拒绝路径 5.1–5.5 退出码均为 1，输出符合预期

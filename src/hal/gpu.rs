@@ -19,9 +19,12 @@ pub struct GpuInfo {
     pub power_limit_w: f64,
 }
 
+/// 笔记本 GPU 的合理瞬时功耗上限（远高于常见 140~250W 上限，低于异常尖峰）。
+const MAX_PLAUSIBLE_POWER_W: f64 = 500.0;
+
 /// 取 1 位小数并消除 f32 表示噪声（12.2 而不是 12.1999998）。
 fn round1(v: f64) -> f64 {
-    if v.is_finite() && v >= 0.0 && v <= 2000.0 {
+    if v.is_finite() && v >= 0.0 && v <= MAX_PLAUSIBLE_POWER_W {
         format!("{v:.1}").parse::<f64>().unwrap_or(v)
     } else {
         0.0 // 异常读数（如 nvidia-smi 瞬时尖峰/无效值）归零
@@ -51,13 +54,20 @@ pub fn query() -> GpuInfo {
         return GpuInfo::default();
     }
     let parts: Vec<&str> = line.split(',').map(|s| s.trim()).collect();
-    let num = |i: usize| -> f64 {
+    let opt_num = |i: usize| -> Option<f64> {
         parts
             .get(i)
             .and_then(|s| s.parse::<f64>().ok())
             .filter(|v| v.is_finite())
-            .unwrap_or(0.0)
     };
+    let num = |i: usize| -> f64 { opt_num(i).unwrap_or(0.0) };
+    // 某些驱动版本在 --query-gpu=power.limit 返回 [N/A]，
+    // 此时回退到 `nvidia-smi -q -d POWER` 的 Current Power Limit。
+    let power_limit_w = opt_num(8)
+        .map(round1)
+        .filter(|v| *v > 0.0)
+        .or_else(|| read_power_limit_q().map(round1))
+        .unwrap_or(0.0);
     GpuInfo {
         present: true,
         name: parts.first().copied().unwrap_or("NVIDIA GPU").to_string(),
@@ -68,8 +78,7 @@ pub fn query() -> GpuInfo {
         vram_mb: num(5) as u32,
         vram_used_mb: num(6) as u32,
         power_w: round1(num(7)),
-
-        power_limit_w: round1(num(8)),
+        power_limit_w,
     }
 }
 
@@ -105,11 +114,37 @@ pub fn set_power_limit(watts: u32) -> Result<(), String> {
 }
 
 fn read_power_limit() -> Option<u32> {
-    let out = run_smi(&[
+    let csv = run_smi(&[
         "--query-gpu=power.limit",
         "--format=csv,noheader,nounits",
-    ])?;
-    out.lines().next()?.trim().parse::<f32>().ok().map(|v| v.round() as u32)
+    ])
+    .and_then(|out| out.lines().next()?.trim().parse::<f64>().ok());
+    let value = csv.or_else(read_power_limit_q)?;
+    Some(value.round() as u32)
+}
+
+fn parse_current_power_limit_q(raw: &str) -> Option<f64> {
+    for line in raw.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("Current Power Limit") {
+            let Some((_, val)) = rest.split_once(':') else {
+                continue;
+            };
+            let val = val.trim();
+            let val = val.strip_suffix('W').unwrap_or(val).trim();
+            if let Ok(v) = val.parse::<f64>() {
+                if v.is_finite() && v >= 0.0 {
+                    return Some(v);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn read_power_limit_q() -> Option<f64> {
+    let raw = run_smi(&["-q", "-d", "POWER"])?;
+    parse_current_power_limit_q(&raw)
 }
 
 /// 支持的功耗上限范围 (min, max, default)。
@@ -147,5 +182,26 @@ pub fn prime_mode() -> String {
         "dgpu".into()
     } else {
         "igpu".into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round1_rejects_implausible_power() {
+        assert_eq!(round1(12.34), 12.3);
+        assert_eq!(round1(752.7), 0.0);
+        assert_eq!(round1(2000.0), 0.0);
+        assert_eq!(round1(-1.0), 0.0);
+        assert_eq!(round1(f64::NAN), 0.0);
+    }
+
+    #[test]
+    fn parses_current_power_limit_from_q() {
+        let sample = "    GPU Power Readings\n        GPU Ceiling Power Limit\n            Current Power Limit                        : 115.00 W\n            Requested Power Limit                      : N/A\n";
+        assert_eq!(parse_current_power_limit_q(sample), Some(115.0));
+        assert_eq!(parse_current_power_limit_q("Current Power Limit : N/A\n"), None);
     }
 }

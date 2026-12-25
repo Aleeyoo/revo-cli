@@ -79,6 +79,9 @@ pub enum Command {
         #[command(subcommand)]
         action: RawEcAction,
     },
+
+    /// 后台常驻：周期遥测 + evdev 全局热键
+    Daemon,
 }
 
 #[derive(Subcommand)]

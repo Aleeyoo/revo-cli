@@ -11,6 +11,7 @@ pub mod elevate;
 pub mod fan;
 pub mod gpu;
 pub mod gpumode;
+pub mod hotkeys;
 pub mod hwmon;
 pub mod modeldb;
 pub mod registry;

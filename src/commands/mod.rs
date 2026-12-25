@@ -2,6 +2,7 @@
 
 pub mod battery;
 pub mod cpu;
+pub mod daemon;
 pub mod display;
 pub mod fan;
 pub mod gpu;

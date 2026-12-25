@@ -22,9 +22,9 @@ pub fn run(state: &AppState, json: bool) -> i32 {
         "cpu": {
             "model": sysfs::cpu_model(),
             "temp_c": hwmon::cpu_temp(),
-            "usage_pct": (usage * 10.0).round() / 10.0,
+            "usage_pct": ((usage * 10.0).round() / 10.0),
             "freq_mhz": hwmon::cpu_freq_mhz(),
-            "power_w": (cpu_w * 10.0).round() / 10.0,
+            "power_w": ((cpu_w * 10.0).round() / 10.0),
         },
         "gpu": {
             "present": gpu.present,

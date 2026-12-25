@@ -15,8 +15,17 @@ pub struct GpuInfo {
     pub mem_mhz: u32,
     pub vram_mb: u32,
     pub vram_used_mb: u32,
-    pub power_w: f32,
-    pub power_limit_w: f32,
+    pub power_w: f64,
+    pub power_limit_w: f64,
+}
+
+/// 取 1 位小数并消除 f32 表示噪声（12.2 而不是 12.1999998）。
+fn round1(v: f64) -> f64 {
+    if v.is_finite() && v >= 0.0 && v <= 2000.0 {
+        format!("{v:.1}").parse::<f64>().unwrap_or(v)
+    } else {
+        0.0 // 异常读数（如 nvidia-smi 瞬时尖峰/无效值）归零
+    }
 }
 
 fn run_smi(args: &[&str]) -> Option<String> {
@@ -42,10 +51,10 @@ pub fn query() -> GpuInfo {
         return GpuInfo::default();
     }
     let parts: Vec<&str> = line.split(',').map(|s| s.trim()).collect();
-    let num = |i: usize| -> f32 {
+    let num = |i: usize| -> f64 {
         parts
             .get(i)
-            .and_then(|s| s.parse::<f32>().ok())
+            .and_then(|s| s.parse::<f64>().ok())
             .filter(|v| v.is_finite())
             .unwrap_or(0.0)
     };
@@ -58,8 +67,9 @@ pub fn query() -> GpuInfo {
         mem_mhz: num(4) as u32,
         vram_mb: num(5) as u32,
         vram_used_mb: num(6) as u32,
-        power_w: num(7),
-        power_limit_w: num(8),
+        power_w: round1(num(7)),
+
+        power_limit_w: round1(num(8)),
     }
 }
 

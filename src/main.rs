@@ -43,7 +43,7 @@ fn main() {
             cli::FanAction::Boost { state: s } => {
                 let on = match commands::parse_on_off(&s) {
                     Ok(v) => v,
-                    Err(e) => return eprintln!("错误: {e}"),
+                    Err(e) => std::process::exit(output::fail(e, json)),
                 };
                 commands::fan::boost(state, on, json)
             }
@@ -66,7 +66,7 @@ fn main() {
             cli::SwitchAction::Set { name, state: s } => {
                 let on = match commands::parse_on_off(&s) {
                     Ok(v) => v,
-                    Err(e) => return eprintln!("错误: {e}"),
+                    Err(e) => std::process::exit(output::fail(e, json)),
                 };
                 commands::switch::set(state, &name, on, json)
             }
@@ -76,6 +76,7 @@ fn main() {
             cli::RawEcAction::Read { address } => commands::raw_ec::read(state, &address, json),
             cli::RawEcAction::Write { address, value, yes } => commands::raw_ec::write(state, &address, &value, yes, json),
         },
+        Command::Daemon => commands::daemon::run(state, json),
     };
 
     std::process::exit(code);

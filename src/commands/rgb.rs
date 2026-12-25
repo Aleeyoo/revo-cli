@@ -29,6 +29,8 @@ pub fn single_zone(state: &AppState, color: &str, brightness: u8, json: bool) ->
         ls.kb_effect = 1;
         match rgb::apply_keyboard(&ls) {
             Ok(()) => {
+                drop(ls);
+                persist_lighting(state);
                 ok(format!("键盘灯已设为 {color}（hidraw 通道）"), json);
                 0
             }
@@ -57,6 +59,8 @@ pub fn rainbow(state: &AppState, brightness: u8, json: bool) -> i32 {
         ls.kb_effect = 2;
         match rgb::apply_keyboard(&ls) {
             Ok(()) => {
+                drop(ls);
+                persist_lighting(state);
                 ok("键盘灯已切换为彩虹循环（hidraw 通道）", json);
                 0
             }
@@ -81,6 +85,8 @@ pub fn off(state: &AppState, json: bool) -> i32 {
         ls.kb_brightness = 0;
         match rgb::apply_keyboard(&ls) {
             Ok(()) => {
+                drop(ls);
+                persist_lighting(state);
                 ok("键盘灯已关闭", json);
                 0
             }
@@ -107,4 +113,11 @@ pub fn info(json: bool) -> i32 {
     });
     emit(Out::Json(payload), json);
     0
+}
+
+
+/// 把当前照明状态写回配置文件，保证下次启动还原。
+fn persist_lighting(state: &AppState) {
+    let ls = state.lighting.lock();
+    state.set("lighting", json!(*ls));
 }

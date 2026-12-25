@@ -56,6 +56,13 @@ cat /sys/class/dmi/id/board_name
 | `revo fan curve x.json`（无 bank 配置） | 退出码 1，明确拒绝写入，不盲写 |
 | `revo gpu power-limit 120`（无 root） | 退出码 1，给出 sudo 指引 |
 
+## 3.5 daemon 模式
+
+| 命令 | 预期 |
+| :--- | :--- |
+| `timeout 4 revo daemon` | 每 2 秒一行遥测摘要，4 秒后超时退出 |
+| `timeout 4 revo --json daemon` | 每 2 秒一行 JSON，可用 `head -1 \| python3 -m json.tool` 解析 |
+
 ## 4. JSON 模式
 
 ```bash

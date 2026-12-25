@@ -145,7 +145,7 @@ revo-cli/
 
 ### 阶段 5：打磨与发布
 - [ ] `--json` 输出全覆盖
-- [ ] `daemon` 模式（可选：遥测推送 + evdev 热键）
+- [x] `daemon` 模式（遥测推送 + evdev 全局热键）
 - [ ] 安装脚本 + Arch PKGBUILD（简化为单二进制，无前端构建）
 - [ ] README 用法文档、man page / `--help` 完善
 - [ ] 冒烟测试清单与实机验证记录

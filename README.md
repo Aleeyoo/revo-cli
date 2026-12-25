@@ -34,6 +34,7 @@ revo gpu power-limit <W> [--yes]
 revo switch <touchpad|win-key> on|off
 revo raw-ec read <addr> [--yes]      # 危险操作，需显式确认
 revo info                            # 机型库 / 出厂功耗预设 / 键盘与显卡能力
+revo daemon                          # 后台常驻：周期遥测 + evdev 全局热键
 ```
 
 ---
@@ -74,6 +75,7 @@ cargo build --release
 ./target/release/revo info            # 机型与能力
 ./target/release/revo battery get     # 电池状态
 ./target/release/revo --json status   # 机器可读 JSON
+./target/release/revo daemon          # 后台遥测流（Ctrl+C 退出）
 ```
 
 ## 文档

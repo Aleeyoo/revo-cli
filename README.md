@@ -6,7 +6,7 @@
 **零 GUI 依赖、单一 Rust 二进制**的 CLI，用子命令完成遥测、功耗模式、CPU 功耗墙、
 电池阈值、屏幕、键盘灯、风扇曲线、GPU 功耗上限与裸 EC 读写。
 
-> **当前状态：规划阶段。** 尚未编写实现代码，本仓库目前只有 README 与计划书。
+> **当前状态：已实现 CLI 骨架与核心子命令。** 纯只读功能可在真机运行；写操作（EC / 风扇曲线 / 灯效 / GPU 功耗）依赖对应硬件通道与权限，尚未实机验证。
 
 ---
 
@@ -65,6 +65,16 @@ revo info                            # 机型库 / 出厂功耗预设 / 键盘�
 | 并发 | parking_lot（配置与硬件句柄的细粒度锁） |
 
 ---
+
+## 快速上手
+
+```bash
+cargo build --release
+./target/release/revo status          # 实时遥测总览
+./target/release/revo info            # 机型与能力
+./target/release/revo battery get     # 电池状态
+./target/release/revo --json status   # 机器可读 JSON
+```
 
 ## 文档
 

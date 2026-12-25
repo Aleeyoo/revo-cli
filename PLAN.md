@@ -1,7 +1,7 @@
 # revo-cli 计划书
 
-> 版本：0.1（规划稿）
-> 状态：规划阶段，未开始实现
+> 版本：0.2
+> 状态：阶段 0/1/2 已完成（骨架 + 只读 + 常用写命令），阶段 3/4 已实现待实机验证
 > 更新时间：2026-12-25
 
 ---
@@ -114,34 +114,34 @@ revo-cli/
 
 ## 4. 工作分解（WBS）
 
-### 阶段 0：骨架与基建（已完成规划，待实施）
-- [ ] `cargo init`、`clap` 依赖、目录骨架
-- [ ] `state.rs` 配置持久化（XDG，沿用 `~/.config/revo-cli/config.json`）
-- [ ] `output.rs` 统一输出与错误码约定
-- [ ] `hal/` 从 Linux 移植版提炼（去掉 Tauri 引用，保持零 GUI 依赖）
+### 阶段 0：骨架与基建 ✅
+- [x] `cargo init`、`clap` 依赖、目录骨架
+- [x] `state.rs` 配置持久化（XDG，`~/.config/revo-cli/config.json`）
+- [x] `output.rs` 统一输出与错误码约定
+- [x] `hal/` 从 Linux 移植版提炼（零 Tauri 依赖）
 
-### 阶段 1：只读能力优先（最安全，先打通链路）
-- [ ] `status` 遥测总览
-- [ ] `info` 机型库 / 预设查询
-- [ ] `hal::hwmon`、`hal::sysfs`、`hal::gpu`（读路径）
+### 阶段 1：只读能力优先 ✅
+- [x] `status` 遥测总览（真机验证：温度/风扇/GPU/电池）
+- [x] `info` 机型库 / 预设查询（真机验证：极光 Pro GS5AG0O）
+- [x] `hal::hwmon`、`hal::sysfs`、`hal::gpu`（读路径）
 
-### 阶段 2：常用写操作
-- [ ] `mode` 功耗模式
-- [ ] `battery` 阈值
-- [ ] `display` 亮度 / 刷新率
-- [ ] `cpu` PL1/PL2（RAPL / ryzenadj 路由）
-- [ ] `fan boost`
+### 阶段 2：常用写操作 ✅（已实现，写路径待实机验证）
+- [x] `mode` 功耗模式
+- [x] `battery` 阈值
+- [x] `display` 亮度 / 刷新率 / 翻转
+- [x] `cpu` PL1/PL2（RAPL / ryzenadj 路由）
+- [x] `fan boost`
 
-### 阶段 3：灯效与风扇
-- [ ] `rgb single-zone`（EC / hidraw 双通道路由）
-- [ ] `fan curve`（EC 风扇表，含 bank 未配置时拒绝写入）
-- [ ] `rgb four-zone`（仅四分区机型）
+### 阶段 3：灯效与风扇 ✅（已实现，待实机验证）
+- [x] `rgb single-zone`（EC / hidraw 双通道路由）
+- [x] `fan curve`（EC 风扇表，含 bank 未配置时拒绝写入 + --dry-run）
+- [ ] `rgb four-zone`（暂缓，仅四分区机型）
 
-### 阶段 4：GPU 与高级 / 危险操作
-- [ ] `gpu power-limit`（sudo nvidia-smi）
-- [ ] `gpu mode`（envycontrol）
-- [ ] `raw-ec read/write`（--yes 保护）
-- [ ] `switch`（触控板 / Win 键等）
+### 阶段 4：GPU 与高级 / 危险操作 ✅（已实现，待实机验证）
+- [x] `gpu power-limit`（sudo nvidia-smi，读回校验）
+- [x] `gpu mode`（envycontrol）
+- [x] `raw-ec read/write`（--yes 保护，已冒烟验证拒绝路径）
+- [x] `switch`（Wi-Fi / 蓝牙 / 触控板 / Win 键 / 摄像头）
 
 ### 阶段 5：打磨与发布
 - [ ] `--json` 输出全覆盖

@@ -78,3 +78,14 @@ revo --json info | python3 -m json.tool
 - ✅ `daemon` 文本与 `--json` 流式输出正常，JSON 可被 `python3 -m json.tool` 解析
 - ✅ GPU 功耗字段 f64 取整 + 物理钳制后读数稳定（12.3~12.4W，异常尖峰归零）
 - ⏳ 写操作（EC/风扇/灯效/GPU 功耗）因缺 ec_sys 权限未验证
+
+### 按 docs/TESTING.md 复测（2026-12-25）
+
+完整记录见 [TEST-REPORT-2026-12-25.md](TEST-REPORT-2026-12-25.md)。
+
+- ✅ 帮助/版本、只读 10 项、JSON 输出与安全拒绝路径全部通过
+- ✅ `mode set` 经 power-profiles-daemon 实际切换成功（balance ↔ office），测试后已恢复
+- ✅ `fan curve --dry-run` 校验并输出 16 档表快照
+- ⚠️ `daemon | head -1` 时触发 broken pipe panic（首行 JSON 仍可解析）
+- ⚠️ 观察到 GPU `power_w` 偶发 752.7W 读数（随后恢复 12.2~12.4W）；`battery limit` 失败后仍把配置值写成 80
+- ⏳ 其余写操作（亮度/CPU/GPU 功耗/灯效/raw-ec/风扇写入）因缺少 root、EC、hidraw 与 envycontrol 权限/通道，仅验证了安全拒绝路径

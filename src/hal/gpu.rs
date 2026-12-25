@@ -95,32 +95,69 @@ fn dev_present() -> bool {
 /// 设置 GPU 功耗上限（W）。
 ///
 /// CLI 版为同步语义：有特权直接执行，否则返回带指引的错误。
-/// 执行后读回 `power.limit` 校验是否真的生效。
+/// 执行后优先读回 Requested Power Limit，其次读回 Current Power Limit 校验是否生效。
 pub fn set_power_limit(watts: u32) -> Result<(), String> {
-    crate::hal::elevate::require_root(
+    let out = crate::hal::elevate::require_root_capture(
         &["nvidia-smi", "-i", "0", "-pl", &watts.to_string()],
         "echo \"$USER ALL=(root) NOPASSWD: /usr/bin/nvidia-smi -i 0 -pl *\" | sudo tee /etc/sudoers.d/revo-nvidia-smi",
     )?;
+    if output_indicates_unsupported(&out) {
+        return Err(format!("GPU 功耗上限设置不被支持：{}", out.trim()));
+    }
     // 读回校验
-    if let Some(cur) = read_power_limit() {
+    if let Some(cur) = read_requested_power_limit() {
         if cur == watts {
             Ok(())
         } else {
             Err(format!("已执行但读回值 {} W 与目标 {} W 不一致", cur, watts))
+        }
+    } else if let Some(cur) = read_current_power_limit() {
+        if cur == watts {
+            Ok(())
+        } else {
+            Err(format!(
+                "已执行但当前 Current Power Limit 为 {} W（可能受 Dynamic Boost 影响），与目标 {} W 不一致",
+                cur, watts
+            ))
         }
     } else {
         Ok(()) // 命令成功但读回失败（极少见），按成功处理
     }
 }
 
-fn read_power_limit() -> Option<u32> {
-    let csv = run_smi(&[
+fn output_indicates_unsupported(out: &str) -> bool {
+    let s = out.to_lowercase();
+    s.contains("not supported") || s.contains("unsupported")
+}
+
+fn parse_first_number(raw: &str) -> Option<f64> {
+    raw.lines()
+        .next()?
+        .split(',')
+        .filter_map(|s| s.trim().parse::<f64>().ok())
+        .find(|v| v.is_finite())
+}
+
+fn read_requested_power_limit() -> Option<u32> {
+    let raw = run_smi(&[
         "--query-gpu=power.limit",
         "--format=csv,noheader,nounits",
+    ])?;
+    parse_first_number(&raw).filter(|v| *v >= 0.0).map(|v| v.round() as u32)
+}
+
+fn read_current_power_limit() -> Option<u32> {
+    if let Some(v) = run_smi(&[
+        "--query-gpu=gpu.power.current_limit",
+        "--format=csv,noheader,nounits",
     ])
-    .and_then(|out| out.lines().next()?.trim().parse::<f64>().ok());
-    let value = csv.or_else(read_power_limit_q)?;
-    Some(value.round() as u32)
+    .and_then(|raw| parse_first_number(&raw))
+    {
+        if v >= 0.0 {
+            return Some(v.round() as u32);
+        }
+    }
+    read_power_limit_q().map(|v| v.round() as u32)
 }
 
 fn parse_current_power_limit_q(raw: &str) -> Option<f64> {
@@ -203,5 +240,12 @@ mod tests {
         let sample = "    GPU Power Readings\n        GPU Ceiling Power Limit\n            Current Power Limit                        : 115.00 W\n            Requested Power Limit                      : N/A\n";
         assert_eq!(parse_current_power_limit_q(sample), Some(115.0));
         assert_eq!(parse_current_power_limit_q("Current Power Limit : N/A\n"), None);
+    }
+
+    #[test]
+    fn detects_unsupported_power_limit_output() {
+        let sample = "Changing power management limit is not supported in current scope for GPU: 00000000:01:00.0.\nAll done.\n";
+        assert!(output_indicates_unsupported(sample));
+        assert!(!output_indicates_unsupported("All done.\n"));
     }
 }

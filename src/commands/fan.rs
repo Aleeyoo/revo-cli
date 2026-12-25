@@ -50,8 +50,8 @@ pub fn boost(state: &AppState, on: bool, json: bool) -> i32 {
             }
         }
     }
-    state.set("fan_boost", json!(on));
     if applied {
+        state.set("fan_boost", json!(on));
         ok(format!("一键强冷已{}", if on { "开启" } else { "关闭" }), json);
         0
     } else {

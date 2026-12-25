@@ -53,23 +53,36 @@ fn set_touchpad(state: &AppState, enable: bool) -> bool {
             }
         }
     }
+    if any {
+        state.set("touchpad_enabled", json!(enable));
+    }
     any
 }
 
 fn set_win_key(state: &AppState, enable: bool) -> bool {
-    state.set("win_key_locked", json!(!enable));
-    let mut ec = state.ec.lock();
-    registry::addr("ADDR_FN_LOCK")
+    let ok = {
+        let mut ec = state.ec.lock();
+        registry::addr("ADDR_FN_LOCK")
         .map(|a| ec.write(a, if enable { 0 } else { 1 }))
         .unwrap_or(false)
+    };
+    if ok {
+        state.set("win_key_locked", json!(!enable));
+    }
+    ok
 }
 
 fn set_camera(state: &AppState, enable: bool) -> bool {
-    state.set("camera_enabled", json!(enable));
-    let mut ec = state.ec.lock();
-    registry::addr("ADDR_CAMERA_CUTOFF")
+    let ok = {
+        let mut ec = state.ec.lock();
+        registry::addr("ADDR_CAMERA_CUTOFF")
         .map(|a| ec.write(a, if enable { 0 } else { 1 }))
         .unwrap_or(false)
+    };
+    if ok {
+        state.set("camera_enabled", json!(enable));
+    }
+    ok
 }
 
 pub fn get(state: &AppState, json: bool) -> i32 {

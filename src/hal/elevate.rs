@@ -31,6 +31,11 @@ pub fn has_privilege() -> bool {
 ///
 /// `argv` 是整个命令（含程序名）。返回成功与否；stderr 会合并进错误信息。
 pub fn run_root(argv: &[&str]) -> Result<(), String> {
+    run_root_capture(argv).map(|_| ())
+}
+
+/// 同 `run_root`，但返回命令的 stdout/stderr 合并文本，供调用方检查输出。
+pub fn run_root_capture(argv: &[&str]) -> Result<String, String> {
     let (prog, args) = argv.split_first().ok_or("空命令")?;
     let out = if is_root() {
         Command::new(prog).args(args).output()
@@ -41,24 +46,39 @@ pub fn run_root(argv: &[&str]) -> Result<(), String> {
     }
     .map_err(|e| format!("{prog} 启动失败: {e}"))?;
 
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
     if out.status.success() {
-        Ok(())
+        let mut text = stdout;
+        if !stderr.is_empty() {
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            text.push_str(&stderr);
+        }
+        Ok(text)
     } else {
-        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        if err.is_empty() {
-            Err(format!("{prog} 执行失败（退出码 {:?}）", out.status.code()))
+        if !stderr.is_empty() {
+            Err(stderr)
+        } else if !stdout.is_empty() {
+            Err(stdout)
         } else {
-            Err(err)
+            Err(format!("{prog} 执行失败（退出码 {:?}）", out.status.code()))
         }
     }
 }
 
 /// 需要 root 的操作入口：有特权就直接执行，否则给出清晰的提权指引。
 pub fn require_root(argv: &[&str], hint: &str) -> Result<(), String> {
+    require_root_capture(argv, hint).map(|_| ())
+}
+
+/// 同 `require_root`，但返回命令输出文本。
+pub fn require_root_capture(argv: &[&str], hint: &str) -> Result<String, String> {
     if !has_privilege() {
         return Err(format!(
             "需要 root 权限。请用 `sudo revo ...` 运行，或配置免密：{hint}"
         ));
     }
-    run_root(argv)
+    run_root_capture(argv)
 }

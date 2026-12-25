@@ -221,7 +221,7 @@ pub fn apply_to_ec(ec: &mut EcDev, t: &FanTable) -> Result<(), String> {
     if !table_accessible(ec) {
         return Err(
             "无法访问 RAM 风扇表 0x0F00。该区域属扩展地址，需要配置机型 bank 寄存器：\
-             OPENREVO_EC_BANK_REG=0x??（见 PORTING.md）"
+             OPENREVO_EC_BANK_REG=0x??（见 README「硬件通道前置条件」）"
                 .into(),
         );
     }

@@ -205,3 +205,8 @@
 | T11 安装卸载 | 未执行 |
 
 新发现问题：`switch set` 失败时仍写状态配置（已在 root 配置中复现）；`gpu power-limit` 的读回校验不兼容 Dynamic Boost 与 `Requested Power Limit: N/A`；`fan curve` 错误信息引用不存在的 `PORTING.md`。
+## 14. root 测试后的修复（2026-12-25）
+
+- `switch set` / `fan boost`：状态仅在硬件操作成功后持久化，避免失败时把 `camera_enabled` / `touchpad_enabled` / `win_key_locked` / `fan_boost` 写进配置。非 root 验证：失败后配置文件保持不变。
+- `fan curve`：错误提示中的 `PORTING.md` 改为 README「硬件通道前置条件」。
+- `gpu power-limit`：捕获 `nvidia-smi -pl` 输出，遇到 `not supported` / `unsupported` 时明确报错；读回校验优先 `Requested Power Limit`，其次 `Current Power Limit`（并注明可能受 Dynamic Boost 影响）。单元测试 3/3 通过；待 root 复跑确认本机驱动行为。

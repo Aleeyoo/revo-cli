@@ -110,6 +110,7 @@ nvidia-smi -q -d POWER | sed -n '/GPU Power Readings/,/Power Samples/p'
 - 命令退出码 0，输出 `GPU 功耗上限已设为 120W`。
 - `nvidia-smi -q -d POWER` 的 `Current Power Limit` 为 120W 左右；`gpu status` 的 `power_limit_w` 应接近 120.0。
 - 若动态加速或驱动不支持，可能提示 `已执行但读回值 X W 与目标 120 W 不一致`，请记录实际值。
+- 若读回不一致，请补充执行 `sudo nvidia-smi -i 0 -pl 115` 并记录原始输出，确认驱动是否支持 `-pl`（本机非 root 下该命令会打印 `Changing power management limit is not supported in current scope ... All done.` 且退出码仍为 0）。
 
 恢复：
 
@@ -395,6 +396,8 @@ id -nG | grep input
 - `id -nG` 结果包含 `input`。
 - 按 F13 / F14 / F15 / F16 时，stderr 分别出现 `[hotkey] toggle_osd` / `toggle_power_mode` / `toggle_fan_boost` / `toggle_lighting`；Ctrl+C 退出 `daemon`。
 - 若键盘没有 F13-F16，可跳过并在结果中说明。
+
+> 说明：`usermod -aG input` 对当前已登录会话不生效，`id -nG | grep input` 为空是正常现象；需要注销并重新登录（或重启）后再验证。
 
 输出：
 

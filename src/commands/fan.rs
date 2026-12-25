@@ -87,7 +87,7 @@ pub fn curve(state: &AppState, file: &str, dry_run: bool, json: bool) -> i32 {
     if ec.backend_name() == "acpi"
         && std::env::var("OPENREVO_ALLOW_FAN_TABLE").ok().as_deref() != Some("1")
     {
-        return fail("检测到 acpi_call EC 后端：本机 RAM 风扇表协议尚未验证；如确认要写入，请设置 OPENREVO_ALLOW_FAN_TABLE=1", json);
+        return fail("检测到 acpi_call EC 后端：写入 RAM 风扇表需要显式确认；请设置 OPENREVO_ALLOW_FAN_TABLE=1", json);
     }
     match fan::apply_to_ec(&mut *ec, &table) {
         Ok(()) => {
@@ -103,7 +103,7 @@ pub fn release(state: &AppState, json: bool) -> i32 {
     if ec.backend_name() == "acpi"
         && std::env::var("OPENREVO_ALLOW_FAN_TABLE").ok().as_deref() != Some("1")
     {
-        return fail("检测到 acpi_call EC 后端：本机 RAM 风扇表协议尚未验证；如确认要释放风扇表，请设置 OPENREVO_ALLOW_FAN_TABLE=1", json);
+        return fail("检测到 acpi_call EC 后端：释放 RAM 风扇表需要显式确认；请设置 OPENREVO_ALLOW_FAN_TABLE=1", json);
     }
     match fan::release(&mut *ec) {
         Ok(()) => {

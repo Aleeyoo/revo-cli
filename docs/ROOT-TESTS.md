@@ -429,6 +429,7 @@ seq=4 cpu=45°C fan=0rpm gpu=42°C gpu_w=24.6
 command -v revo
 revo --version
 man -P cat revo | head -20
+revo completions bash | head -5
 ```
 
 预期：
@@ -436,9 +437,8 @@ man -P cat revo | head -20
 - 安装脚本执行成功，`revo --version` 输出 `revo 0.1.0`。
 - 卸载：
   ```bash
-  sudo rm -f /usr/local/bin/revo /usr/local/share/man/man1/revo.1 /usr/local/share/bash-completion/completions/revo
-  sudo rm -rf /usr/local/share/revo-cli
-  rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
+  ./scripts/uninstall-arch.sh          # 保留用户配置
+  ./scripts/uninstall-arch.sh --purge  # 同时删除 ~/.config/revo-cli 与 ~/.local/share/revo-cli
   ```
 
 ## 结果记录模板

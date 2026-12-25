@@ -179,6 +179,22 @@ cargo build --release --locked
 ./scripts/install-arch.sh
 ```
 
+脚本会编译 release，安装到 `/usr/local`：
+
+- 二进制：`/usr/local/bin/revo`
+- 文档：`/usr/local/share/revo-cli/`
+- man：`/usr/local/share/man/man1/revo.1`
+- 补全：bash / zsh / fish 标准补全目录
+
+可用环境变量覆盖前缀或提权方式（例如免 sudo 沙箱测试）：
+
+```bash
+PREFIX=/tmp/revo-prefix SUDO= SKIP_BUILD=1 ./scripts/install-arch.sh
+PREFIX=/tmp/revo-prefix SUDO= ./scripts/uninstall-arch.sh
+```
+
+可选变量：`PREFIX`（默认 `/usr/local`）、`SUDO`（默认 `sudo`）、`SKIP_BUILD=1`（跳过 `cargo build`）。
+
 ### 方式 B：pacman 包
 
 ```bash
@@ -190,11 +206,10 @@ makepkg -si
 ### 卸载
 
 ```bash
-sudo rm -f /usr/local/bin/revo /usr/local/share/man/man1/revo.1
-sudo rm -f /usr/local/share/bash-completion/completions/revo
-sudo rm -rf /usr/local/share/revo-cli
-rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
+./scripts/uninstall-arch.sh
 ```
+
+默认删除系统安装文件并保留用户配置；加 `--purge` 同时删除 `~/.config/revo-cli`、`~/.local/share/revo-cli` 与旧模式按钮 hwdb 文件。若通过 pacman 安装：`sudo pacman -Rns revo-cli`。
 
 ---
 
@@ -248,7 +263,7 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 - **显示刷新 / 翻转**：仅支持 X11/xrandr，Wayland 下不可用。
 - **机型数据**：`config/models.json` 暂无 `GS5AG0O` 精确条目，目前回退匹配 `JIAOLONG Series-X6xR55xK-B2`；本机 EC 指纹实际与 GM5AG0O 一致（project `0x10` / keyboard `0x01` / support `0x94`）。
 - **权限**：非 root 无法访问 EC（acpi_call / ec_sys）、hidraw、背光与 RAPL，`switch get` 和 `cpu.power_w` 会回退到配置值或显示 `0.0`。
-- **安装 / 卸载（T11）**：暂未测试。
+- **安装 / 卸载（T11）**：`scripts/install-arch.sh` 与 `scripts/uninstall-arch.sh` 已实现，并使用临时 `PREFIX` 完成沙箱安装/卸载验证；实际 `/usr/local` 安装需 root 手动执行。
 
 ---
 
@@ -272,4 +287,5 @@ cargo test                            # 单元测试
 - [docs/TESTING.md](docs/TESTING.md)：手动测试手册（逐命令预期与判定）。
 - [docs/TEST-REPORT-2026-12-25.md](docs/TEST-REPORT-2026-12-25.md)：按 TESTING 手册执行的测试报告。
 - [docs/ROOT-TESTS.md](docs/ROOT-TESTS.md)：需要 root / input 组的手动测试清单（命令与预期结果）。
+- [docs/CLI-API.md](docs/CLI-API.md)：CLI 接口文档（命令、JSON 字段、退出码、环境变量与配置格式，供脚本/二次开发使用）。
 - [man/revo.1](man/revo.1)：man page（安装后 `man revo` 查看）。

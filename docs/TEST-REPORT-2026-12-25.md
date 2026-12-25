@@ -273,3 +273,11 @@
   - `0x0F21 = 0x28`（20% × 2）
 - `sudo env OPENREVO_ALLOW_FAN_TABLE=1 revo fan release` → `已交还 EC 固件默认风扇曲线`，`0x07C6 = 0x00`。
 - 结论：风扇曲线写入与释放协议在 GS5AG0O 上验证通过；`OPENREVO_ALLOW_FAN_TABLE=1` 门控保留作为显式确认。
+
+## 19. 安装 / 卸载脚本（2026-12-25）
+
+- 新增 `scripts/uninstall-arch.sh`；增强 `scripts/install-arch.sh`（安装 README/LICENSE/CLI-API/man、bash/zsh/fish 补全；支持 `PREFIX`、`SUDO`、`SKIP_BUILD`）。
+- 沙箱验证（不触碰 `/usr/local`）：
+  - `PREFIX=/tmp/revo-install-test SUDO= SKIP_BUILD=1 ./scripts/install-arch.sh`：二进制、文档、man 与 bash/zsh/fish 补全均生成成功。
+  - `PREFIX=/tmp/revo-install-test SUDO= ./scripts/uninstall-arch.sh`：上述文件全部删除，退出码 0。
+- 实际 `/usr/local` 安装/卸载仍需用户在有 sudo 的环境执行（对应 `docs/ROOT-TESTS.md` T11）。

@@ -1,6 +1,7 @@
 //! CLI 命令实现：解析参数 → 调用 hal → 格式化输出。
 
 pub mod battery;
+pub mod completions;
 pub mod cpu;
 pub mod daemon;
 pub mod display;

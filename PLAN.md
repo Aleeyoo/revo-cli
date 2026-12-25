@@ -153,7 +153,7 @@ revo-cli/
 - [x] 安装脚本 + Arch PKGBUILD（简化为单二进制，无前端构建）
 - [x] README 用法文档、`--help` 完善
 - [x] 冒烟测试清单与实机验证记录（docs/SMOKE.md）
-- [ ] man page / shell 补全（可选，未排期）
+- [x] man page（man/revo.1）+ shell 补全（`revo completions`，基于 clap_complete）
 
 ---
 

@@ -82,6 +82,12 @@ pub enum Command {
 
     /// 后台常驻：周期遥测 + evdev 全局热键
     Daemon,
+
+    /// 生成 shell 补全脚本（bash / zsh / fish）
+    Completions {
+        /// 目标 shell
+        shell: String,
+    },
 }
 
 #[derive(Subcommand)]

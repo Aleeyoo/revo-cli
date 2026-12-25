@@ -77,6 +77,7 @@ fn main() {
             cli::RawEcAction::Write { address, value, yes } => commands::raw_ec::write(state, &address, &value, yes, json),
         },
         Command::Daemon => commands::daemon::run(state, json),
+        Command::Completions { shell } => commands::completions::run(&shell),
     };
 
     std::process::exit(code);

@@ -37,6 +37,7 @@
 | 外设开关 | `revo switch get/set` | Wi-Fi / 蓝牙 / 触控板 / Win 键 / 摄像头 |
 | 裸 EC | `revo raw-ec read/write` | 危险，需 `--yes` 确认 |
 | 守护进程 | `revo daemon` | 周期遥测流 + evdev 全局热键 |
+| 补全 | `revo completions bash|zsh|fish` | 生成 shell 补全脚本 |
 
 ---
 
@@ -89,6 +90,14 @@ revo raw-ec write 0x4F 01 --yes        # 写寄存器（危险）
 ```bash
 revo daemon             # 每 2 秒一行遥测摘要，Ctrl+C 退出
 revo --json daemon      # 每 2 秒一行 JSON（seq/ts_ms/hardware）
+```
+
+### shell 补全
+
+```bash
+revo completions bash > ~/.bash_completion.d/revo   # 或追加到 ~/.bashrc
+revo completions zsh  > ~/.zsh/completions/_revo
+revo completions fish > ~/.config/fish/completions/revo.fish
 ```
 
 风扇曲线 JSON 格式：
@@ -202,7 +211,7 @@ cargo build --release --locked
 ./target/release/revo --json status | python3 -m json.tool
 ```
 
-完整清单见 [docs/SMOKE.md](docs/SMOKE.md)。
+完整清单见 [docs/SMOKE.md](docs/SMOKE.md)。手动测试步骤见 [docs/TESTING.md](docs/TESTING.md)。
 
 ---
 
@@ -210,3 +219,5 @@ cargo build --release --locked
 
 - [PLAN.md](PLAN.md)：计划书 —— 目标、范围、可行性、架构、工作分解、里程碑与风险。
 - [docs/SMOKE.md](docs/SMOKE.md)：冒烟测试清单与实机验证记录。
+- [docs/TESTING.md](docs/TESTING.md)：手动测试手册（逐命令预期与判定）。
+- [man/revo.1](man/revo.1)：man page（安装后 `man revo` 查看）。

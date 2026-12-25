@@ -24,6 +24,12 @@ sudo install -Dm755 "$BIN" "$DEST_BIN"
 echo "==> 安装文档"
 sudo install -Dm644 README.md "$DEST_SHARE/README.md"
 sudo install -Dm644 LICENSE "$DEST_SHARE/LICENSE"
+sudo install -Dm644 man/revo.1 /usr/local/share/man/man1/revo.1
+
+echo "==> 生成 shell 补全"
+if command -v bash >/dev/null 2>&1; then
+    "$BIN" completions bash | sudo tee /usr/local/share/bash-completion/completions/revo >/dev/null 2>&1 || true
+fi
 
 echo
 echo "安装完成：revo"

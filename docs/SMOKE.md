@@ -106,4 +106,5 @@ revo --json info | python3 -m json.tool
 - ✅ `display brightness 50`：`brightness_pct: 50`（背光 48000），已恢复 100%
 - ✅ `mode set custom`：EC `0x07AB=0x10`、`0x0726=0x80`、`0x0727=0x40`（白色 Q-Key LED 覆盖），已恢复 office
 - ✅ `gpu mode hybrid --yes`：envycontrol 已安装，命令成功；`gpu status` 显示 `current_mode: hybrid`（需重启生效）
+- ✅ `fan curve` 真实写入：`0x0F5F=0xC8`、`0x0F00=0x00`、`0x0F01=0x1E`、`0x0F20=0x00`、`0x0F21=0x28`；`fan release` 后 `0x07C6=0x00`
 - 详见 [TEST-REPORT-2026-12-25.md](TEST-REPORT-2026-12-25.md) 第 15 节

@@ -53,7 +53,7 @@
 | 触摸板开关 | ✅ 高 | `switch set touchpad` | PixArt HID feature report 7（已实测） |
 | 机型信息/预设 | ✅ 高 | `info` | models.json + dmi（GS5AG0O 暂无精确条目） |
 | GPU 功耗上限 | ⚠️ 中 | `gpu power-limit` | sudo nvidia-smi；驱动须支持 `-pl`，本机不支持 |
-| 风扇曲线 | ⚠️ 中 | `fan curve` | EC RAM 96 字节表；ACPI 后端默认门控，待协议验证 |
+| 风扇曲线 | ✅ 已实测 | `fan curve` | EC RAM 96 字节表；GS5AG0O 已验证，需 `OPENREVO_ALLOW_FAN_TABLE=1` |
 | 键盘四分区 | ⚠️ 低 | `rgb four-zone` | 未实现（暂缓，仅四分区机型） |
 | 显卡模式切换 | ⚠️ 中 | `gpu mode` | envycontrol，重启生效 |
 | 全局热键 | ⏸ 搁置 | `daemon` | 仅 evdev 事件监听并打印动作名；动作待需求明确 |
@@ -139,7 +139,7 @@ revo-cli/
 - [x] `cpu` PL1/PL2（RAPL / ryzenadj 路由）
 - [x] `fan boost`
 
-### 阶段 3：灯效与风扇 ✅（RGB 单区 / fan boost 已实测，fan curve 待验证）
+### 阶段 3：灯效与风扇 ✅（RGB 单区 / fan boost / fan curve 均已实测）
 - [x] `rgb single-zone`（EC / hidraw 双通道路由）
 - [x] `fan curve`（EC 风扇表，含 bank 未配置时拒绝写入 + --dry-run）
 - [ ] `rgb four-zone`（暂缓，仅四分区机型）
@@ -166,7 +166,7 @@ revo-cli/
 - [x] 触摸板改用 PixArt HID feature report 7（实测生效）
 - [x] 摄像头 / Win 键 EC 开关（实测生效）
 - [x] 模式切换按钮：`e078 → KEY_PROG4` 映射 + `daemon` 的 `mode_cycle` 动作
-- [ ] `fan curve` / `battery limit` 的 ACPI 写入验证
+- [x] `fan curve` 写入/释放与 `battery limit` 的 EC 实测
 - [ ] T10 全局热键动作（需求未明确，搁置）
 
 ---
@@ -189,7 +189,7 @@ revo-cli/
 | :--- | :--- | :--- |
 | 剩余未验证写路径（fan curve / battery limit / GPU mode） | 中 | 读路径优先验证；写操作默认安全拒绝，并保留清晰报错与回退 |
 | EC 写错寄存器导致硬件损坏 | 高 | 寄存器范围断言 + 黑名单 + `--yes` 确认 + 只读探测 |
-| 风扇 RAM 表协议机型相关 | 中 | ACPI 后端默认门控 `OPENREVO_ALLOW_FAN_TABLE=1`；`0x0F5F=0` 时不写入 |
+| 风扇 RAM 表协议机型相关 | 中 | 已在 GS5AG0O 验证；仍保留 `OPENREVO_ALLOW_FAN_TABLE=1` 显式门控 |
 | EC 协议跨机型差异 | 中 | 以 EC 指纹确认兼容；acpi_call 需 root；保留 ec_sys/bank 后备与安全拒绝 |
 | 提权体验（sudo 缓存 / 终端） | 中 | CLI 运行于终端，失败时给出清晰的 sudo 与 sudoers 指引 |
 | 与上游的协议与许可边界 | 中 | 保留 GPL-3.0 与版权声明；README 明示来源与独立性 |

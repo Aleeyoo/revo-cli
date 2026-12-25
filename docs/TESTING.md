@@ -190,7 +190,7 @@ sudo OPENREVO_ALLOW_FAN_TABLE=1 revo fan curve curve.json   # ACPI 后端需显�
 sudo OPENREVO_ALLOW_FAN_TABLE=1 revo fan release            # 交还固件
 ```
 
-预期：`--dry-run` 打印表快照；未设置 `OPENREVO_ALLOW_FAN_TABLE=1` 时 ACPI 后端拒绝写入；EC 不可用或 ec_sys 无 bank 时也会拒绝。
+预期：`--dry-run` 打印表快照；未设置 `OPENREVO_ALLOW_FAN_TABLE=1` 时 ACPI 后端拒绝写入；EC 不可用或 ec_sys 无 bank 时也会拒绝。GS5AG0O 上已验证写入与 release（见测试报告第 18 节）。
 
 ### 4.9 外设开关（root）
 

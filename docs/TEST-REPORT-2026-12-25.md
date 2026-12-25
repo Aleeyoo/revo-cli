@@ -260,3 +260,16 @@
 - **GPU 模式**：已安装 `envycontrol`，`gpu mode hybrid --yes` 成功，`gpu status` 显示 `installed: true`、`current_mode: hybrid`；需要重启后确认实际模式。
 - **Win 键**：锁定状态 `0x0768=0x01` 时 `switch get` 显示 `win_key: false`；`switch set win-key on` 已恢复（实际按键行为待人工确认）。
 - **Custom 说明**：Custom 是第 4 个功耗配置档，不是模式切换按钮；当前 CLI 未实现自定义 PL/GPU/风扇参数，按钮循环也不包含 Custom，仅 `mode set custom` 可进入并写白色 Q-Key LED。
+
+## 18. 风扇控制验证（2026-12-25）
+
+- `fan curve --dry-run`：输出 16 档表快照（`cpu_upt/gpu_upt` 30..100°C、`duty_pct` 0→100%）。
+- `sudo env OPENREVO_ALLOW_FAN_TABLE=1 revo fan curve /tmp/revo-test-curve.json` → `风扇曲线已写入 EC`。
+- 写入后寄存器回读：
+  - `0x0F5F = 0xC8`（Table Ctrl = 200）
+  - `0x0F00 = 0x00`（CPU UpT Step 0）
+  - `0x0F01 = 0x1E`（30°C）
+  - `0x0F20 = 0x00`（CPU Duty Step 0）
+  - `0x0F21 = 0x28`（20% × 2）
+- `sudo env OPENREVO_ALLOW_FAN_TABLE=1 revo fan release` → `已交还 EC 固件默认风扇曲线`，`0x07C6 = 0x00`。
+- 结论：风扇曲线写入与释放协议在 GS5AG0O 上验证通过；`OPENREVO_ALLOW_FAN_TABLE=1` 门控保留作为显式确认。

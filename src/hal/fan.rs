@@ -82,6 +82,43 @@ fn interp(curve: &[(u8, u8)], temp: u8) -> u8 {
 /// - 温度梯度固定为 30..100°C（每档 5°C），保证单调递增；
 /// - `DownT` 留 5~8°C 迟滞，低负载区（≤55°C）用 8°C 防止起停震荡；
 /// - 超过最后一个 UI 点的温度沿用最后占空比。
+fn build_side(
+    src: &[(u8, u8)],
+    upt: &mut [u8; STEPS],
+    downt: &mut [u8; STEPS],
+    duty: &mut [u8; STEPS],
+) {
+    upt.fill(255);
+    downt.fill(255);
+    duty.fill(0);
+    // Step 0 = 0 RPM 待机
+    upt[0] = 0;
+    downt[0] = 0;
+
+    // 前导占空比为 0 的档位直接终止（255），交由 Step 0 待机；
+    // 若写成活跃档位且 Duty=0，EC 会把 CPU/GPU 风扇拉到异常转速。
+    let mut slot = 1usize;
+    for i in 1..STEPS {
+        let temp = 30 + (i as u8 - 1) * 5; // 30,35,...,100
+        let d = interp(src, temp).min(100).saturating_mul(2);
+        if d == 0 || slot >= STEPS {
+            continue;
+        }
+        let hyst = if temp <= 55 { 8 } else { 5 };
+        upt[slot] = temp;
+        downt[slot] = temp.saturating_sub(hyst);
+        duty[slot] = d;
+        slot += 1;
+    }
+    // 终止档位沿用最后一个有效占空比，与固件表惯例一致。
+    if slot > 1 {
+        let last = duty[slot - 1];
+        for v in duty.iter_mut().skip(slot) {
+            *v = last;
+        }
+    }
+}
+
 pub fn build_from_curve(cpu_curve: &[(u8, u8)], gpu_curve: &[(u8, u8)]) -> Result<FanTable, String> {
     if cpu_curve.is_empty() && gpu_curve.is_empty() {
         return Err("风扇曲线为空".into());
@@ -96,22 +133,8 @@ pub fn build_from_curve(cpu_curve: &[(u8, u8)], gpu_curve: &[(u8, u8)]) -> Resul
     let mut gpu_downt = [255u8; STEPS];
     let mut gpu_duty = [0u8; STEPS];
 
-    // Step 0 = 0 RPM 待机
-    cpu_upt[0] = 0;
-    cpu_downt[0] = 0;
-    gpu_upt[0] = 0;
-    gpu_downt[0] = 0;
-
-    for i in 1..STEPS {
-        let temp = 30 + (i as u8 - 1) * 5; // 30,35,...,100
-        let hyst = if temp <= 55 { 8 } else { 5 };
-        cpu_upt[i] = temp;
-        gpu_upt[i] = temp;
-        cpu_downt[i] = temp.saturating_sub(hyst);
-        gpu_downt[i] = temp.saturating_sub(hyst);
-        cpu_duty[i] = interp(cpu_src, temp).min(100).saturating_mul(2);
-        gpu_duty[i] = interp(gpu_src, temp).min(100).saturating_mul(2);
-    }
+    build_side(cpu_src, &mut cpu_upt, &mut cpu_downt, &mut cpu_duty);
+    build_side(gpu_src, &mut gpu_upt, &mut gpu_downt, &mut gpu_duty);
 
     let table = FanTable {
         cpu_upt,

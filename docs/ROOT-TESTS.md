@@ -11,7 +11,7 @@ export REVO="$PWD/target/release/revo"
 
 ## 当前环境基线
 
-- 当前用户 不在 `input` 组；`sudo` 需要输入密码，暂未配置免密。
+- 当前用户不在 `input` 组；`sudo` 需要输入密码，暂未配置免密。
 - EC 后端优先 `acpi_call`（`/proc/acpi/call`，root-only）；`ec_sys` 也已加载且 `write_support=Y`。
 - `OPENREVO_EC_BANK_REG` 未配置；ACPI 后端不需要，ec_sys 后备需要。
 - 无 hidraw 灯控设备；未安装 `envycontrol`；无 `charge_control_end_threshold`。

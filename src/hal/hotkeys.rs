@@ -97,6 +97,7 @@ where
             }
         }
         if files.is_empty() {
+            eprintln!("[hotkey] 未找到可读键盘（需要 input 组权限，或使用 sudo / 重新登录）");
             return;
         }
         // 简化为单线程轮询所有键盘（非阻塞读）

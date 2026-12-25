@@ -16,11 +16,11 @@ use crate::state::AppState;
 
 /// 热键线程回调：目前仅模式按钮执行动作，其余热键只打印。
 fn handle_hotkey(action: &str) {
-    if action == "mode_cycle" {
+    if matches!(action, "mode_cycle" | "toggle_power_mode") {
         let state = crate::commands::state();
         match crate::commands::mode::cycle_mode(state) {
-            Ok(msg) => eprintln!("[hotkey] mode_cycle: {msg}"),
-            Err(e) => eprintln!("[hotkey] mode_cycle 失败: {e}"),
+            Ok(msg) => eprintln!("[hotkey] {action}: {msg}"),
+            Err(e) => eprintln!("[hotkey] {action} 失败: {e}"),
         }
     } else {
         eprintln!("[hotkey] {action}");

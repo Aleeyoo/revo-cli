@@ -23,7 +23,7 @@ pub fn read(state: &AppState, address: &str, json: bool) -> i32 {
             emit(Out::Json(payload), json);
             0
         }
-        None => fail(format!("EC 读取失败 @0x{addr:04X}（需 ec_sys 与 bank 配置）"), json),
+        None => fail(format!("EC 读取失败 @0x{addr:04X}（需 root + acpi_call 或 ec_sys/bank 配置）"), json),
     }
 }
 
@@ -46,6 +46,6 @@ pub fn write(state: &AppState, address: &str, value: &str, yes: bool, json: bool
         ok(format!("已写入 0x{val:02X} -> 0x{addr:04X}"), json);
         0
     } else {
-        fail(format!("EC 写入失败 @0x{addr:04X}（需 ec_sys write_support=1 与写权限，扩展地址需 bank 配置）"), json)
+        fail(format!("EC 写入失败 @0x{addr:04X}（需 root + acpi_call 或 ec_sys write_support=1；ec_sys 扩展地址需 bank 配置）"), json)
     }
 }

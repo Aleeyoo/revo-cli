@@ -211,3 +211,15 @@
 - `switch set` / `fan boost`：状态仅在硬件操作成功后持久化，避免失败时把 `camera_enabled` / `touchpad_enabled` / `win_key_locked` / `fan_boost` 写进配置。非 root 验证：失败后配置文件保持不变。
 - `fan curve`：错误提示中的 `PORTING.md` 改为 README「硬件通道前置条件」。
 - `gpu power-limit`：捕获 `nvidia-smi -pl` 输出，遇到 `not supported` / `unsupported` 时明确报错；读回校验优先 `Requested Power Limit`，其次 `Current Power Limit`（并注明可能受 Dynamic Boost 影响）。单元测试 3/3 通过；root 复测确认本机驱动不支持 `nvidia-smi -pl`，工具与原始命令输出一致。
+
+## 15. ACPI EC 后端与键盘灯实测（2026-12-25）
+
+- `uni-4-linux` 明确适配 GM5AG0O，但本机 GS5AG0O 的 EC 身份与其一致：`0x0740=0x10`、`0x073C=0x01`、`0x0766=0x94`（bit `0x04` 表示单区 RGB）。
+- 本机 DSDT 存在 `ECRR` / `ECRW` / `INOU`；加载 `acpi_call` 后 `/proc/acpi/call` 可用。
+- 已实现 ACPI EC 后端（`src/hal/ec.rs`）：优先 `/proc/acpi/call` 的 `\_SB.INOU.ECRR/ECRW`，无需 bank 寄存器；仍保留 ec_sys 后备并支持 `REVO_EC_BACKEND=acpi|ec_sys`。
+- `src/hal/ec_rgb.rs` 按 uni-4-linux 协议重写；`fan boost` 改为对 `0x0751` bit `0x40` 做读-改-写；ACPI 后端下 RAM 风扇表写入默认需 `OPENREVO_ALLOW_FAN_TABLE=1`。
+- root 实测：
+  - `revo info` → `ec_backend: acpi`, `ec_available: true`, `ec_writable: true`
+  - 寄存器基线：`0x0767=0x00`, `0x078C=0x08`, `0x0751=0xA0`, `0x075B=0x3C`, `0x075C=0x00`, `0x0464/0x0465=0x06/0xE4`, `0x046C/0x046B=0x00/0x23`, `0x0F5F=0x00`
+  - `rgb single-zone ff2d55 --brightness 3` / `rgb rainbow` / `rgb off` 均成功执行并生效
+- 待验证：`fan boost`（已按 bit `0x40` 修正）、`fan curve` / `release`（受 `OPENREVO_ALLOW_FAN_TABLE=1` 门控，`0x0F5F=0x00` 暂不建议写）、`switch` 的 Win 键 / 摄像头、`battery limit` 等扩展寄存器写入。

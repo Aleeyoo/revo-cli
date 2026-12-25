@@ -90,3 +90,10 @@ revo --json info | python3 -m json.tool
 - ⚠️ 观察到 GPU `power_w` 偶发 752.7W 读数（随后恢复 12.2~12.4W）；`battery limit` 失败后仍把配置值写成 80
 - ⏳ 其余写操作（亮度/CPU/GPU 功耗/灯效/raw-ec/风扇写入）因缺少 root、EC、hidraw 与 envycontrol 权限/通道，仅验证了安全拒绝路径
 - 后续修复与复验见 [TEST-REPORT-2026-12-25.md](TEST-REPORT-2026-12-25.md) 第 12 节：broken pipe、CPU 浮点噪声、battery 配置副作用、GPU 功耗钳制与 `power_limit_w` 回退
+
+### ACPI EC 后端与键盘灯验证（2026-12-25）
+
+- ✅ `acpi_call` 可用；`revo info` 报告 `ec_backend: acpi`、`ec_available: true`、`ec_writable: true`
+- ✅ EC 指纹与 GM5AG0O 一致：`0x0740=0x10`、`0x073C=0x01`、`0x0766=0x94`
+- ✅ `rgb single-zone ff2d55 --brightness 3`、`rgb rainbow`、`rgb off` 在 GS5AG0O 上实测生效
+- 详见 [TEST-REPORT-2026-12-25.md](TEST-REPORT-2026-12-25.md) 第 15 节

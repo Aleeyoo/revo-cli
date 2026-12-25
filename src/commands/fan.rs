@@ -29,10 +29,11 @@ pub fn boost(state: &AppState, on: bool, json: bool) -> i32 {
         let mut ec = state.ec.lock();
         if ec.available() {
             if let Some(a) = registry::addr("ADDR_FAN_BOOST_CLAMP") {
-                applied |= ec.write(a, if on { 1 } else { 0 });
-            }
-            if let Some(a) = registry::addr("ADDR_TURBO_TRIGGER") {
-                applied |= ec.write(a, if on { 0x01 } else { 0x00 });
+                let mask = registry::mask("FAN_BOOST_CLAMP_BIT").unwrap_or(0x40) as u8;
+                if let Some(cur) = ec.read(a) {
+                    let next = if on { cur | mask } else { cur & !mask };
+                    applied |= ec.write(a, next);
+                }
             }
         }
     }
@@ -55,7 +56,7 @@ pub fn boost(state: &AppState, on: bool, json: bool) -> i32 {
         ok(format!("一键强冷已{}", if on { "开启" } else { "关闭" }), json);
         0
     } else {
-        fail("无法控制风扇（需要 ec_sys 写权限或 hwmon pwm 可写）", json)
+        fail("无法控制风扇（需要 EC 写权限（acpi_call/ec_sys）或 hwmon pwm 可写）", json)
     }
 }
 
@@ -83,6 +84,11 @@ pub fn curve(state: &AppState, file: &str, dry_run: bool, json: bool) -> i32 {
         return fail(format!("{gpu_name} 属 Legacy Pascal/Turing，EC 固件自带曲线更安全，已拒绝写入"), json);
     }
     let mut ec = state.ec.lock();
+    if ec.backend_name() == "acpi"
+        && std::env::var("OPENREVO_ALLOW_FAN_TABLE").ok().as_deref() != Some("1")
+    {
+        return fail("检测到 acpi_call EC 后端：本机 RAM 风扇表协议尚未验证；如确认要写入，请设置 OPENREVO_ALLOW_FAN_TABLE=1", json);
+    }
     match fan::apply_to_ec(&mut *ec, &table) {
         Ok(()) => {
             ok("风扇曲线已写入 EC", json);
@@ -94,6 +100,11 @@ pub fn curve(state: &AppState, file: &str, dry_run: bool, json: bool) -> i32 {
 
 pub fn release(state: &AppState, json: bool) -> i32 {
     let mut ec = state.ec.lock();
+    if ec.backend_name() == "acpi"
+        && std::env::var("OPENREVO_ALLOW_FAN_TABLE").ok().as_deref() != Some("1")
+    {
+        return fail("检测到 acpi_call EC 后端：本机 RAM 风扇表协议尚未验证；如确认要释放风扇表，请设置 OPENREVO_ALLOW_FAN_TABLE=1", json);
+    }
     match fan::release(&mut *ec) {
         Ok(()) => {
             ok("已交还 EC 固件默认风扇曲线", json);

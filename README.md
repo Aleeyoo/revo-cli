@@ -4,7 +4,7 @@
 
 本项目将原本运行在 Tauri + React 中的笔记本控制中心收敛为一个 **单一 Rust 二进制、零 GUI 依赖** 的 CLI，通过子命令提供实时遥测、功耗模式、CPU 功耗墙、电池阈值、显示控制、键盘灯、风扇曲线、GPU 功耗上限、外设开关与裸 EC 读写。
 
-> **当前状态**：核心功能已实现。只读功能已在真机验证；写操作（EC / 风扇曲线 / 灯效 / GPU 功耗等）依赖对应硬件通道与权限，代码已实现，尚未在具备相应权限的实机上验证。
+> **当前状态**：核心功能已实现。只读功能、ACPI EC 读取与单区键盘灯（EC 通道）已在真机验证；其余写操作（风扇曲线、电池阈值、GPU 功耗、PRIME 切换等）受驱动 / 权限 / 协议限制，部分尚未实机验证。
 
 ---
 
@@ -181,8 +181,8 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 | 功能 | 需要 | 命令 |
 | :--- | :--- | :--- |
 | 功耗模式 | power-profiles-daemon | `sudo pacman -S power-profiles-daemon` |
-| EC 读写 | ec_sys 写支持 | `sudo modprobe ec_sys write_support=1` |
-| 风扇曲线 | EC bank 寄存器偏移 | `OPENREVO_EC_BANK_REG=0x?? revo ...` |
+| EC 读写 | acpi_call（推荐，直接 16 位地址）或 ec_sys + bank | `sudo modprobe acpi_call` |
+| 风扇曲线 | EC 通道 + 协议验证；ACPI 后端需显式门控 | `OPENREVO_ALLOW_FAN_TABLE=1 revo fan curve ...` |
 | AMD 功耗墙 | ryzenadj | `paru -S ryzenadj && sudo modprobe ryzen_smu` |
 | GPU 功耗上限 | nvidia-utils | `sudo pacman -S nvidia-utils` |
 | 显卡模式切换 | envycontrol | `paru -S envycontrol` |
@@ -195,13 +195,17 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 >
 > GPU 功耗上限还要求 NVIDIA 驱动支持 `nvidia-smi -pl`；不支持时（如部分笔记本驱动返回
 > `not supported in current scope`）命令会明确报错并保持原值不变。
+>
+> EC 后端默认优先使用 `acpi_call`（`\_SB.INOU.ECRR/ECRW`），无需 `OPENREVO_EC_BANK_REG`；
+> 仍可用 `REVO_EC_BACKEND=ec_sys` 强制走 ec_sys + bank 后备。
 
 ---
 
 ## 安全设计
 
 - 危险操作（`raw-ec write`、`gpu power-limit`、`gpu mode`）必须显式确认（`--yes` 或终端交互）。
-- EC 扩展地址（>0xFF）在未配置 `OPENREVO_EC_BANK_REG` 时**一律拒绝写入**，不盲写未知寄存器。
+- ec_sys 后端的扩展地址（>0xFF）在未配置 `OPENREVO_EC_BANK_REG` 时**一律拒绝写入**；ACPI 后端通过 `\_SB.INOU.ECRR/ECRW` 直接支持 16 位地址。
+- ACPI 后端下 RAM 风扇表写入默认拒绝，需要显式设置 `OPENREVO_ALLOW_FAN_TABLE=1` 才允许执行。
 - 风扇曲线下发前执行完整安全校验：Step 0 必须为 0、温度阈值单调、控制字不为 0。
 - 老模具（GTX 10/16、RTX 20）自动拒绝写入 RAM 风扇表，保护固件风扇状态机。
 - GPU 功耗读数带物理合理性钳制（0~500 W），异常尖峰自动归零。

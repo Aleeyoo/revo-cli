@@ -12,6 +12,7 @@ pub fn run(state: &AppState, json: bool) -> i32 {
     let gpu = state.gpu_cached();
     let ec_ok = state.ec.lock().available();
     let ec_writable = state.ec.lock().writable();
+    let ec_backend = state.ec.lock().backend_name();
     let hid = rgb::find_device().is_some();
     let battery_limit = sysfs::get_charge_threshold().is_some();
     let profile_opts = sysfs::platform_profile_options();
@@ -39,6 +40,7 @@ pub fn run(state: &AppState, json: bool) -> i32 {
         "channels": {
             "ec_available": ec_ok,
             "ec_writable": ec_writable,
+            "ec_backend": ec_backend,
             "ec_bank_configured": bank_configured,
             "ec_registry_entries": registry::all().len(),
             "hid_rgb": hid,

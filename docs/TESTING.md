@@ -145,7 +145,7 @@ revo rgb off
 ### 4.7 EC 裸读写（危险，最后测）
 
 ```bash
-# 前置：sudo modprobe ec_sys write_support=1
+# 前置：sudo modprobe acpi_call（推荐）或 sudo modprobe ec_sys write_support=1
 revo raw-ec read 0x4F          # 读寄存器
 revo raw-ec write 0x4F 01 --yes  # 写寄存器
 ```

@@ -73,6 +73,8 @@ revo --json info | python3 -m json.tool
 ## 已实机验证（2026-12-25）
 
 设备：机械革命 极光 Pro GS5AG0O（Intel i5-12450H + RTX 3060 Laptop）
-- ✅ 全部只读命令返回真实数据
-- ✅ 危险操作 `--yes`/交互确认路径
+- ✅ 全部只读命令返回真实数据（CPU 温度/占用、风扇 RPM、GPU 遥测、RAPL PL1/PL2=95W、机型库匹配）
+- ✅ 危险操作 `--yes`/交互确认路径（三种失败场景退出码均为 1）
+- ✅ `daemon` 文本与 `--json` 流式输出正常，JSON 可被 `python3 -m json.tool` 解析
+- ✅ GPU 功耗字段 f64 取整 + 物理钳制后读数稳定（12.3~12.4W，异常尖峰归零）
 - ⏳ 写操作（EC/风扇/灯效/GPU 功耗）因缺 ec_sys 权限未验证

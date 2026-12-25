@@ -6,7 +6,8 @@
 **零 GUI 依赖、单一 Rust 二进制**的 CLI，用子命令完成遥测、功耗模式、CPU 功耗墙、
 电池阈值、屏幕、键盘灯、风扇曲线、GPU 功耗上限与裸 EC 读写。
 
-> **当前状态：已实现 CLI 骨架与核心子命令。** 纯只读功能可在真机运行；写操作（EC / 风扇曲线 / 灯效 / GPU 功耗）依赖对应硬件通道与权限，尚未实机验证。
+> **当前状态：核心功能已实现。** 只读功能已在真机验证；写操作（EC / 风扇曲线 /
+> 灯效 / GPU 功耗）依赖对应硬件通道与权限，代码已实现但尚未在具备这些权限的实机上验证。
 
 ---
 
@@ -20,21 +21,83 @@
 
 ---
 
-## 计划中的子命令（预览）
+## 功能总览
 
+| 模块 | 子命令 | 说明 |
+| :--- | :--- | :--- |
+| 实时遥测 | `revo status` | CPU/GPU 温度、频率、功耗、占用、风扇、电池、显示器 |
+| 机型能力 | `revo info` | 机型库匹配、EC 寄存器数、各硬件通道可用性 |
+| 功耗模式 | `revo mode get/set` | office / balance / turbo / custom |
+| CPU 功耗墙 | `revo cpu get/set` | Intel 走 RAPL，AMD 走 ryzenadj |
+| 电池 | `revo battery get/limit` | 电量、充电状态、充电上限 |
+| 显示 | `revo display get/brightness/refresh/flip` | 亮度、刷新率（X11）、180° 翻转 |
+| 风扇 | `revo fan boost/curve/release/status` | 强冷、EC 曲线、交还固件、诊断 |
+| 键盘灯 | `revo rgb single-zone/rainbow/off/info` | EC 或 hidraw 双通道路由 |
+| GPU | `revo gpu power-limit/mode/status` | 功耗上限（sudo）、PRIME 切换、状态 |
+| 外设开关 | `revo switch get/set` | Wi-Fi / 蓝牙 / 触控板 / Win 键 / 摄像头 |
+| 裸 EC | `revo raw-ec read/write` | 危险，需 `--yes` 确认 |
+| 守护进程 | `revo daemon` | 周期遥测流 + evdev 全局热键 |
+
+---
+
+## 命令参考
+
+所有子命令支持全局 `--json` 输出机器可读 JSON（脚本友好）。
+
+### 只读
+
+```bash
+revo status                # 遥测总览
+revo info                  # 机型与能力
+revo battery get           # 电池状态
+revo cpu get               # 当前 PL1/PL2
+revo mode get              # 当前功耗模式
+revo display get           # 亮度 / 刷新率 / 显示器
+revo fan status            # 风扇表可访问性诊断
+revo rgb info              # 灯控设备信息
+revo switch get            # 外设开关状态
+revo gpu status            # GPU 遥测 + 功耗范围 + envycontrol
 ```
-revo status                          # 实时遥测总览（温度/频率/功耗/风扇/电池/显卡）
-revo mode set <office|balance|turbo|custom>
-revo cpu pl1 <W> pl2 <W>             # Intel 走 RAPL，AMD 走 ryzenadj
-revo battery limit <0-100>
-revo display [brightness <0-100>|refresh <Hz>|flip]
-revo fan [boost on|off] [curve apply <file.json>]
-revo rgb single-zone <RRGGBB> [--brightness <0-100>]
-revo gpu power-limit <W> [--yes]
-revo switch <touchpad|win-key> on|off
-revo raw-ec read <addr> [--yes]      # 危险操作，需显式确认
-revo info                            # 机型库 / 出厂功耗预设 / 键盘与显卡能力
-revo daemon                          # 后台常驻：周期遥测 + evdev 全局热键
+
+### 写操作
+
+```bash
+revo mode set balance                  # office|balance|turbo|custom
+revo cpu set 45 75                     # PL1=45W PL2=75W
+revo battery limit 80                  # 充电上限 80%
+revo display brightness 50             # 亮度 50%
+revo display refresh 144               # 刷新率 144Hz（仅 X11）
+revo display flip                      # 屏幕 180° 翻转（仅 X11）
+revo fan boost on|off                  # 一键强冷
+revo fan curve curve.json              # 应用 EC 风扇曲线
+revo fan curve curve.json --dry-run    # 仅校验并打印表快照
+revo fan release                       # 交还 EC 固件默认曲线
+revo rgb single-zone ff2d55            # 单区常亮（#RRGGBB）
+revo rgb single-zone ff2d55 --brightness 4   # 亮度档 1-4
+revo rgb rainbow                       # 彩虹循环
+revo rgb off                           # 关灯
+revo gpu power-limit 120 --yes         # GPU 功耗上限 120W（需 root）
+revo gpu mode hybrid --yes             # PRIME 切换（envycontrol，重启生效）
+revo switch set win-key off            # 锁定 Win 键
+revo switch set wifi on                # Wi-Fi 开关
+revo raw-ec read 0x4F                  # 读寄存器
+revo raw-ec write 0x4F 01 --yes        # 写寄存器（危险）
+```
+
+### 守护进程
+
+```bash
+revo daemon             # 每 2 秒一行遥测摘要，Ctrl+C 退出
+revo --json daemon      # 每 2 秒一行 JSON（seq/ts_ms/hardware）
+```
+
+风扇曲线 JSON 格式：
+
+```json
+{
+  "cpu": [{"temp": 40, "duty": 20}, {"temp": 60, "duty": 45}, {"temp": 90, "duty": 100}],
+  "gpu": [{"temp": 40, "duty": 20}, {"temp": 60, "duty": 45}, {"temp": 90, "duty": 100}]
+}
 ```
 
 ---
@@ -70,17 +133,13 @@ revo daemon                          # 后台常驻：周期遥测 + evdev 全�
 ## 快速上手
 
 ```bash
-cargo build --release
+cargo build --release --locked
 ./target/release/revo status          # 实时遥测总览
 ./target/release/revo info            # 机型与能力
 ./target/release/revo battery get     # 电池状态
 ./target/release/revo --json status   # 机器可读 JSON
 ./target/release/revo daemon          # 后台遥测流（Ctrl+C 退出）
 ```
-
-## 文档
-
-- [PLAN.md](PLAN.md)：计划书 —— 目标、范围、可行性、架构、工作分解、里程碑与风险。
 
 ---
 
@@ -121,6 +180,7 @@ rm -rf ~/.config/revo-cli
 | GPU 功耗上限 | nvidia-utils | `sudo pacman -S nvidia-utils` |
 | 显卡模式切换 | envycontrol | `paru -S envycontrol` |
 | 刷新率/翻转 | xrandr（仅 X11） | `sudo pacman -S xorg-xrandr` |
+| 全局热键 | input 组权限 | `sudo usermod -aG input "$USER"` |
 
 ---
 
@@ -130,6 +190,7 @@ rm -rf ~/.config/revo-cli
 - EC 扩展地址（>0xFF）在未配置 `OPENREVO_EC_BANK_REG` 时**一律拒绝写入**，不会盲写未知寄存器。
 - 风扇曲线下发前做完整安全校验（Step 0 必须为 0、温度阈值单调、控制字不为 0）。
 - 老模具（GTX 10/16、RTX 20）自动拒绝写 RAM 风扇表，保护其固件风扇状态机。
+- GPU 功耗读数带物理合理性钳制（0~2000W），异常尖峰自动归零。
 
 ---
 
@@ -142,3 +203,10 @@ cargo build --release --locked
 ```
 
 完整清单见 [docs/SMOKE.md](docs/SMOKE.md)。
+
+---
+
+## 文档
+
+- [PLAN.md](PLAN.md)：计划书 —— 目标、范围、可行性、架构、工作分解、里程碑与风险。
+- [docs/SMOKE.md](docs/SMOKE.md)：冒烟测试清单与实机验证记录。

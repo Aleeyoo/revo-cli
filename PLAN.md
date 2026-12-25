@@ -1,7 +1,7 @@
 # revo-cli 计划书
 
-> 版本：0.2
-> 状态：阶段 0/1/2 已完成（骨架 + 只读 + 常用写命令），阶段 3/4 已实现待实机验证
+> 版本：0.3
+> 状态：阶段 0~5 主体已完成；写操作与 daemon 已实现，写路径待具备权限的实机验证
 > 更新时间：2026-12-25
 
 ---
@@ -55,7 +55,7 @@
 | 风扇曲线 | ⚠️ 中 | `fan curve` | EC RAM 96 字节表，需机型 bank 偏移 |
 | 键盘四分区 | ⚠️ 低 | `rgb four-zone` | 仅四分区机型，包格式因模具而异 |
 | 显卡模式切换 | ⚠️ 中 | `gpu mode` | envycontrol，重启生效 |
-| 全局热键 | ⚠️ 中 | `daemon`（可选） | evdev 后台监听 |
+| 全局热键 | ✅ 已实现 | `daemon` | evdev 后台监听 + 周期遥测流 |
 | 裸 EC 读写 | ⚠️ 中 | `raw-ec` | 危险，需 --yes 确认 |
 
 ---
@@ -81,10 +81,13 @@ revo-cli/
     │   ├── sysfs.rs     # 电池 / 背光 / platform_profile
     │   ├── gpu.rs       # nvidia-smi 遥测与功耗
     │   ├── gpumode.rs   # envycontrol
-    │   ├── hotkeys.rs   # evdev（仅 daemon 模式需要）
+    │   ├── hotkeys.rs   # evdev（daemon 全局热键）
     │   ├── display.rs   # 亮度 / 刷新率 / 翻转
     │   ├── registry.rs  # EC 寄存器表
-    │   └── modeldb.rs   # 机型库
+    │   ├── modeldb.rs   # 机型库
+    │   ├── rgb.rs       # ITE hidraw 灯控
+    │   ├── ec_rgb.rs    # EC 寄存器灯控
+    │   └── elevate.rs   # CLI 同步提权（sudo）
     └── commands/        # 每个子命令的业务实现
         ├── mod.rs
         ├── status.rs
@@ -97,7 +100,8 @@ revo-cli/
         ├── gpu.rs
         ├── switch.rs
         ├── raw_ec.rs
-        └── info.rs
+        ├── info.rs
+        └── daemon.rs   # 周期遥测 + 热键守护
 ```
 
 ### 设计原则
@@ -143,12 +147,13 @@ revo-cli/
 - [x] `raw-ec read/write`（--yes 保护，已冒烟验证拒绝路径）
 - [x] `switch`（Wi-Fi / 蓝牙 / 触控板 / Win 键 / 摄像头）
 
-### 阶段 5：打磨与发布
-- [ ] `--json` 输出全覆盖
+### 阶段 5：打磨与发布 ✅（主体完成）
+- [x] `--json` 输出全覆盖
 - [x] `daemon` 模式（遥测推送 + evdev 全局热键）
-- [ ] 安装脚本 + Arch PKGBUILD（简化为单二进制，无前端构建）
-- [ ] README 用法文档、man page / `--help` 完善
-- [ ] 冒烟测试清单与实机验证记录
+- [x] 安装脚本 + Arch PKGBUILD（简化为单二进制，无前端构建）
+- [x] README 用法文档、`--help` 完善
+- [x] 冒烟测试清单与实机验证记录（docs/SMOKE.md）
+- [ ] man page / shell 补全（可选，未排期）
 
 ---
 
@@ -160,7 +165,7 @@ revo-cli/
 | M2 | 常用写命令 | `mode/battery/display/cpu` 可运行，错误处理清晰 |
 | M3 | 灯效 + 风扇 | `rgb`/`fan` 可运行，bank 未配置时安全拒绝 |
 | M4 | GPU + 裸 EC | `gpu`/`raw-ec` 可运行，危险操作有 --yes 保护 |
-| M5 | 发布就绪 | 单二进制、--json 覆盖、PKGBUILD、文档齐全 |
+| M5 | 发布就绪 ✅ | 单二进制（1.2M）、--json 覆盖、PKGBUILD、文档齐全 |
 
 ---
 
@@ -181,3 +186,7 @@ revo-cli/
 
 - **2026-12-25**：立项。定位为独立个人项目，与上游在工程/发布上切断；
   技术栈 clap + Rust；删除全部 GUI 资产；分阶段以「只读优先」推进。
+- **2026-12-25**：完成实现。HAL 从 Linux 移植版提炼（零 Tauri 依赖），
+  新增 daemon 模式；GPU 功耗字段改 f64 并做物理合理性钳制；灯效状态持久化。
+- **2026-12-25**：发布准备。提交 Cargo.lock（--locked 可复现构建）、PKGBUILD、
+  安装脚本与冒烟清单。写路径实机验证列为后续任务。

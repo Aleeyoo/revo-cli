@@ -222,4 +222,7 @@
   - `revo info` → `ec_backend: acpi`, `ec_available: true`, `ec_writable: true`
   - 寄存器基线：`0x0767=0x00`, `0x078C=0x08`, `0x0751=0xA0`, `0x075B=0x3C`, `0x075C=0x00`, `0x0464/0x0465=0x06/0xE4`, `0x046C/0x046B=0x00/0x23`, `0x0F5F=0x00`
   - `rgb single-zone ff2d55 --brightness 3` / `rgb rainbow` / `rgb off` 均成功执行并生效
-- 待验证：`fan boost`（已按 bit `0x40` 修正）、`fan curve` / `release`（受 `OPENREVO_ALLOW_FAN_TABLE=1` 门控，`0x0F5F=0x00` 暂不建议写）、`switch` 的 Win 键 / 摄像头、`battery limit` 等扩展寄存器写入。
+  - `fan boost on` / `off`：`0x0751` 在 `0xA0` ↔ `0xE0` 间切换，bit `0x40` 验证通过
+  - `switch set camera off/on`、`switch set win-key off/on` 实测成功
+- 触摸板：新增 `src/hal/touchpad.rs`，按 PixArt HID feature report 7 控制开关；`switch get` 在 root 下读取实际 camera/win_key EC 状态与触摸板 HID 状态。待 root 实测 touchpad 开关。
+- 待验证：`fan curve` / `release`（受 `OPENREVO_ALLOW_FAN_TABLE=1` 门控，`0x0F5F=0x00` 暂不建议写）、`battery limit` 等扩展寄存器写入。

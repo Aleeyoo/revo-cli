@@ -96,4 +96,7 @@ revo --json info | python3 -m json.tool
 - ✅ `acpi_call` 可用；`revo info` 报告 `ec_backend: acpi`、`ec_available: true`、`ec_writable: true`
 - ✅ EC 指纹与 GM5AG0O 一致：`0x0740=0x10`、`0x073C=0x01`、`0x0766=0x94`
 - ✅ `rgb single-zone ff2d55 --brightness 3`、`rgb rainbow`、`rgb off` 在 GS5AG0O 上实测生效
+- ✅ `fan boost on/off` 实测切换 `0x0751` 的 bit `0x40`（`0xA0 ↔ 0xE0`）
+- ✅ `switch set camera off/on`、`switch set win-key off/on` 经 EC 实测成功
+- ✅ 触摸板切换已改用 PixArt HID feature report 7（`src/hal/touchpad.rs`），待 root 实测
 - 详见 [TEST-REPORT-2026-12-25.md](TEST-REPORT-2026-12-25.md) 第 15 节

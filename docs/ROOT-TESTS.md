@@ -347,7 +347,8 @@ sudo "$REVO" switch set bluetooth on
 预期：
 
 - rfkill 走 root 写入，Wi-Fi/蓝牙切换应成功并输出 `wifi 已关闭/已开启` 等；`switch get` 对应字段变为 `false/true`。
-- Win 键 / 摄像头走 EC 扩展寄存器，未配置 bank 时预期失败并提示无法切换。
+- 触摸板经 PixArt HID feature report 7 控制（需要 `/dev/hidraw*` 的 root 权限），应输出 `touchpad 已关闭/已开启`。
+- Win 键 / 摄像头经 EC 扩展寄存器控制（ACPI 后端可直接访问），应输出 `win-key 已关闭/已开启`、`camera 已关闭/已开启`。
 - 若使用远程连接，请勿关闭当前上网所用的 Wi-Fi。
 
 输出：

@@ -78,6 +78,8 @@ revo gpu power-limit 120 --yes         # GPU 功耗上限 120W（需 root）
 revo gpu mode hybrid --yes             # PRIME 切换（envycontrol，重启生效）
 revo switch set win-key off            # 锁定 Win 键
 revo switch set wifi on                # Wi-Fi 开关
+revo switch set touchpad off           # 关闭触摸板（PixArt HID，需要 root）
+revo switch set camera off             # 关闭摄像头（EC）
 revo raw-ec read 0x4F                  # 读寄存器
 revo raw-ec write 0x4F 01 --yes        # 写寄存器（危险）
 ```
@@ -187,6 +189,7 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 | GPU 功耗上限 | nvidia-utils | `sudo pacman -S nvidia-utils` |
 | 显卡模式切换 | envycontrol | `paru -S envycontrol` |
 | 刷新率/翻转 | xrandr（仅 X11） | `sudo pacman -S xorg-xrandr` |
+| 触摸板开关 | hidraw 访问权限（PixArt HID feature report 7） | `sudo revo switch set touchpad off` |
 | 全局热键 | input 组权限 | `sudo usermod -aG input "$USER"` |
 
 > 注：在 Intel 平台上，`revo status` 的 `cpu.power_w` 依赖

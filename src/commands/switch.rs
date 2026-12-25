@@ -34,7 +34,11 @@ fn set_rfkill(kind: &str, enable: bool) -> bool {
 }
 
 fn set_touchpad(state: &AppState, enable: bool) -> bool {
-    state.set("touchpad_enabled", json!(enable));
+    if crate::hal::touchpad::set_enabled(enable).is_ok() {
+        state.set("touchpad_enabled", json!(enable));
+        return true;
+    }
+    // X11 下的 xinput 回退
     let out = std::process::Command::new("xinput")
         .args(["list", "--short"])
         .output()
@@ -86,12 +90,28 @@ fn set_camera(state: &AppState, enable: bool) -> bool {
 }
 
 pub fn get(state: &AppState, json: bool) -> i32 {
+    let touchpad = crate::hal::touchpad::is_enabled()
+        .unwrap_or_else(|| state.get_bool("touchpad_enabled", true));
+    let camera_fallback = state.get_bool("camera_enabled", true);
+    let win_key_fallback = !state.get_bool("win_key_locked", false);
+    let (camera, win_key) = {
+        let mut ec = state.ec.lock();
+        let camera = registry::addr("ADDR_CAMERA_CUTOFF")
+            .and_then(|a| ec.read(a))
+            .map(|v| v == 0)
+            .unwrap_or(camera_fallback);
+        let win_key = registry::addr("ADDR_FN_LOCK")
+            .and_then(|a| ec.read(a))
+            .map(|v| v == 0)
+            .unwrap_or(win_key_fallback);
+        (camera, win_key)
+    };
     let payload = json!({
         "wifi": rfkill_state("wlan"),
         "bluetooth": rfkill_state("bluetooth"),
-        "touchpad": state.get_bool("touchpad_enabled", true),
-        "camera": state.get_bool("camera_enabled", true),
-        "win_key": !state.get_bool("win_key_locked", false),
+        "touchpad": touchpad,
+        "camera": camera,
+        "win_key": win_key,
     });
     emit(Out::Json(payload), json);
     0

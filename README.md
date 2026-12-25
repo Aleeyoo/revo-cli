@@ -192,6 +192,9 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 > 注：在 Intel 平台上，`revo status` 的 `cpu.power_w` 依赖
 > `/sys/class/powercap/intel-rapl:0/energy_uj`；该文件通常仅 root 可读，
 > 非 root 运行时该字段可能显示 `0.0`。
+>
+> GPU 功耗上限还要求 NVIDIA 驱动支持 `nvidia-smi -pl`；不支持时（如部分笔记本驱动返回
+> `not supported in current scope`）命令会明确报错并保持原值不变。
 
 ---
 

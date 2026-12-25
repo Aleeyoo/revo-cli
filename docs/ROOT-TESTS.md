@@ -458,7 +458,7 @@ T11 安装卸载：通过/失败，输出：
 
 - **T1 屏幕亮度**：记录保留恢复输出，`display get` 已回到 100%。
 - **T2 CPU 功耗墙**：`45/75` 设置成功，并已恢复 `95/95`。
-- **T3 GPU 功耗上限**：`nvidia-smi -i 0 -pl` 执行后 `Current Power Limit` 仍为 `140.00 W`（Dynamic Boost 在 115~140W 间波动），`Requested Power Limit` 始终为 `N/A`；`gpu power-limit` 报读回不一致。没有留下自定义 Requested 值，但也未验证设置真正生效；需补充 `sudo nvidia-smi -i 0 -pl 115` 的原始输出判断驱动是否支持。
+- **T3 GPU 功耗上限（已补充确认）**：直接执行 `sudo nvidia-smi -i 0 -pl 115` 输出 `Changing power management limit is not supported in current scope for GPU: 00000000:01:00.0. / All done.`；修复后的 `sudo "$REVO" gpu power-limit 115 --yes` 也明确输出 `错误: GPU 功耗上限设置不被支持：...`。结论：本机 NVIDIA 驱动/平台不支持设置功耗上限；`Requested Power Limit` 恒为 `N/A`，`Default Power Limit` 为 115W，`Current Power Limit` 随 Dynamic Boost 在 115~140W 间波动，无残留自定义上限。
 - **T4 EC 读取**：`0x4F` 可读，观察到 `0x28` 与 `0x20` 两个值（会变化）；`0x0740` 因未配置 bank 被拒绝。
 - **T5 EC 写入**：写命令返回成功，但实际写入的值是 `0x4F`（79），不是原值 `0x20`（32）；读回仍为 `0x20`，寄存器看起来未改变（可能只读/动态字节）。
 - **T6 键盘灯**：三条命令均以 `EC 灯控写入有 5 个字节失败` 安全拒绝，无变更。

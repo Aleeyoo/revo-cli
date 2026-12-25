@@ -130,6 +130,7 @@ revo gpu status
 ```
 
 预期：`power_limit_w` 显示 120 或读回校验成功。无 root 时退出码 1 并给 sudo 指引。
+若驱动不支持 `nvidia-smi -pl`，应明确报「GPU 功耗上限设置不被支持」且值保持不变。
 
 ### 4.6 键盘灯（EC 或 hidraw）
 

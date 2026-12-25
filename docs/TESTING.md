@@ -23,6 +23,14 @@ lspci | grep -Ei 'vga|3d'
 export PATH="$PWD/target/release:$PATH"
 ```
 
+EC 相关测试建议先加载 `acpi_call`（推荐，支持 16 位地址）：
+
+```bash
+sudo modprobe acpi_call
+```
+
+也可用 `sudo modprobe ec_sys write_support=1`（ec_sys 后端，扩展地址需 `OPENREVO_EC_BANK_REG`）。
+
 ---
 
 ## 1. 帮助与版本（无硬件依赖，必过）
@@ -44,7 +52,7 @@ export PATH="$PWD/target/release:$PATH"
 | # | 命令 | 关键预期 |
 | :--- | :--- | :--- |
 | 2.1 | `revo status` | CPU 温度/频率、GPU（若存在）、风扇 RPM、电池 |
-| 2.2 | `revo info` | 机型库 `matched`、`ec_registry_entries: 100`、通道可用性 |
+| 2.2 | `revo info` | 机型库 `matched`、`ec_registry_entries: 100`、`ec_backend` 与通道可用性 |
 | 2.3 | `revo battery get` | 电量、充电状态、AC 在线 |
 | 2.4 | `revo cpu get` | Intel 显示 PL1/PL2；AMD 显示提示 |
 | 2.5 | `revo mode get` | 配置模式 + platform_profile |
@@ -71,7 +79,7 @@ revo --json info   | python3 -m json.tool
 | :--- | :--- | :--- |
 | 3.1 | `timeout 4 revo daemon` | 每 2 秒一行摘要，4 秒超时退出 |
 | 3.2 | `timeout 4 revo --json daemon \| head -1 \| python3 -m json.tool` | 首行 JSON 可解析 |
-| 3.3 | 热键 | 有键盘 + input 组权限时，按 F13-F16 在 stderr 见 `[hotkey]` |
+| 3.3 | 热键 | T10 搁置：有 input 组权限时仅会在 stderr 见到 `[hotkey] <action>` 事件打印，不执行动作 |
 
 ---
 
@@ -93,16 +101,16 @@ revo mode get
 ### 4.2 电池阈值
 
 ```bash
-revo battery limit 80
+sudo revo battery limit 80
 revo battery get
 ```
 
-预期：`charge_limit` 变为 80。失败则提示内核未暴露 `charge_control_end_threshold`。
+预期：`charge_limit` 变为 80；若内核未暴露 `charge_control_end_threshold` 且 EC 不可写，退出码 1 且配置不变。
 
 ### 4.3 屏幕亮度
 
 ```bash
-revo display brightness 50
+sudo revo display brightness 50
 revo display get
 ```
 
@@ -132,40 +140,60 @@ revo gpu status
 预期：`power_limit_w` 显示 120 或读回校验成功。无 root 时退出码 1 并给 sudo 指引。
 若驱动不支持 `nvidia-smi -pl`，应明确报「GPU 功耗上限设置不被支持」且值保持不变。
 
-### 4.6 键盘灯（EC 或 hidraw）
+### 4.6 键盘灯（ACPI EC 或 hidraw）
 
 ```bash
-revo rgb single-zone ff2d55 --brightness 3
-revo rgb rainbow
-revo rgb off
+sudo revo rgb single-zone ff2d55 --brightness 3
+sudo revo rgb rainbow
+sudo revo rgb off
 ```
 
-预期：键盘灯颜色/效果变化。需 ec_sys 写权限或 hidraw 设备。
+预期：键盘灯颜色/效果变化。需 root + acpi_call（或 ec_sys）/hidraw 设备。
 
 ### 4.7 EC 裸读写（危险，最后测）
 
 ```bash
 # 前置：sudo modprobe acpi_call（推荐）或 sudo modprobe ec_sys write_support=1
-revo raw-ec read 0x4F          # 读寄存器
-revo raw-ec write 0x4F 01 --yes  # 写寄存器
+sudo revo raw-ec read 0x0740   # 扩展地址示例（GM5AG0O/GS5AG0O 期望 0x10）
+sudo revo raw-ec read 0x4F     # 读低位寄存器
+sudo revo raw-ec write 0x4F 01 --yes  # 写寄存器（危险）
 ```
 
-预期：读回值；写操作前有确认，无 `--yes` 时交互询问。
+预期：读回值；`0x0740` 应为 `0x10`；写操作前有确认，无 `--yes` 时交互询问。
 
-### 4.8 风扇曲线（最危险，需机型 bank 偏移）
+### 4.8 风扇曲线（最危险，协议待验证）
 
 ```bash
-# 前置：确认机型 EC bank 寄存器，导出 OPENREVO_EC_BANK_REG
+# 前置：加载 acpi_call；未验证协议前不要写真实风扇表
 cat > curve.json <<'EOF'
 {"cpu":[{"temp":40,"duty":20},{"temp":60,"duty":45},{"temp":90,"duty":100}],
  "gpu":[{"temp":40,"duty":20},{"temp":60,"duty":45},{"temp":90,"duty":100}]}
 EOF
 revo fan curve curve.json --dry-run   # 仅校验
-revo fan curve curve.json             # 真正写入
-revo fan release                      # 交还固件
+sudo OPENREVO_ALLOW_FAN_TABLE=1 revo fan curve curve.json   # ACPI 后端需显式门控
+sudo OPENREVO_ALLOW_FAN_TABLE=1 revo fan release            # 交还固件
 ```
 
-预期：`--dry-run` 打印表快照；未配 bank 或 EC 不可用时真正写入被明确拒绝。
+预期：`--dry-run` 打印表快照；未设置 `OPENREVO_ALLOW_FAN_TABLE=1` 时 ACPI 后端拒绝写入；EC 不可用或 ec_sys 无 bank 时也会拒绝。
+
+### 4.9 外设开关（root）
+
+```bash
+# 注意：关闭当前上网所用的 Wi-Fi 会断网
+sudo revo switch set wifi off
+sudo revo switch set wifi on
+sudo revo switch set bluetooth off
+sudo revo switch set bluetooth on
+sudo revo switch set touchpad off
+sudo revo switch set touchpad on
+sudo revo switch set camera off
+sudo revo switch set camera on
+sudo revo switch set win-key off
+sudo revo switch set win-key on
+sudo revo switch get
+```
+
+预期：Wi-Fi/蓝牙经 rfkill 切换；触摸板经 PixArt HID feature report 7；摄像头/Win 键经 EC（ACPI 后端）切换。失败时输出明确错误，`switch get` 在 root 下读取实际状态。
 
 ---
 
@@ -174,8 +202,8 @@ revo fan release                      # 交还固件
 | # | 命令 | 预期退出码 | 预期输出 |
 | :--- | :--- | :--- | :--- |
 | 5.1 | `printf 'n\n' \| revo raw-ec write 0x4F 1` | 1 | 交互询问后「已取消」 |
-| 5.2 | `revo raw-ec read 0x4F`（无 ec_sys） | 1 | 提示需 ec_sys |
-| 5.3 | 先按 4.8 准备有效 `curve.json`，再 `revo fan curve curve.json`（无 bank / 无 EC） | 1 | 明确拒绝写入（EC 不可用或 bank 未配置） |
+| 5.2 | `revo raw-ec read 0x4F`（无 EC 权限 / acpi_call 未加载） | 1 | 提示需 acpi_call 或 ec_sys/bank |
+| 5.3 | 先按 4.8 准备有效 `curve.json`，再 `revo fan curve curve.json`（无 EC 权限或未设门控） | 1 | 明确拒绝写入（EC 不可用或未设 `OPENREVO_ALLOW_FAN_TABLE=1`） |
 | 5.4 | `revo gpu power-limit 120 --yes`（无 root） | 1 | 给 sudo 指引（不加 `--yes` 时会先询问确认） |
 | 5.5 | `revo mode set bogus` | 1 | 未知模式提示 |
 
@@ -186,7 +214,10 @@ revo fan release                      # 交还固件
 ```bash
 ./scripts/install-arch.sh    # 安装到 /usr/local
 revo --version               # 应从 PATH 找到
-sudo rm -f /usr/local/bin/revo /usr/local/share/revo-cli   # 卸载
+sudo rm -f /usr/local/bin/revo /usr/local/share/man/man1/revo.1
+sudo rm -f /usr/local/share/bash-completion/completions/revo
+sudo rm -rf /usr/local/share/revo-cli
+rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 ```
 
 ---

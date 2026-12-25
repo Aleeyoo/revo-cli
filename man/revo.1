@@ -13,7 +13,9 @@ revo \- 机械革命 / 同方笔记本 Linux 命令行控制工具
 .SH 描述
 .B revo
 是一个零 GUI 依赖的单一 Rust 二进制，把机械革命 / 同方笔记本控制中心的
-Linux 硬件控制能力以子命令形式暴露。所有子命令均支持全局
+Linux 硬件控制能力以子命令形式暴露。除
+.B completions
+外，所有子命令均支持全局
 .B --json
 输出机器可读 JSON。
 .PP
@@ -37,7 +39,7 @@ Linux 硬件控制能力以子命令形式暴露。所有子命令均支持全�
 实时遥测总览：CPU/GPU 温度、频率、功耗、占用、风扇、电池、显示器。
 .TP
 .B revo info
-机型与能力：机型库匹配、EC 寄存器数、各硬件通道可用性。
+机型与能力：机型库匹配、EC 寄存器数、EC 后端与各硬件通道可用性。
 .TP
 .B revo battery get
 电池电量、充电状态、AC 在线、充电上限。
@@ -52,7 +54,7 @@ Linux 硬件控制能力以子命令形式暴露。所有子命令均支持全�
 亮度、刷新率、显示器列表。
 .TP
 .B revo fan status
-风扇表可访问性诊断（EC / bank 配置）。
+风扇表可访问性诊断（EC 后端 / 表访问）。
 .TP
 .B revo rgb info
 键盘灯控设备信息（hidraw / EC）。
@@ -87,6 +89,7 @@ GPU 遥测、功耗范围、envycontrol 状态。
 .TP
 .B revo fan curve \fIFILE\fR [\fB--dry-run\fR]
 应用 EC 风扇曲线（JSON 文件）。\fB--dry-run\fR 仅校验并打印表快照。
+ACPI EC 后端下需要设置 \fBOPENREVO_ALLOW_FAN_TABLE=1\fR 才真正写入。
 .TP
 .B revo fan release
 交还 EC 固件默认风扇曲线。
@@ -107,7 +110,8 @@ GPU 遥测、功耗范围、envycontrol 状态。
 切换显卡模式（envycontrol，重启生效）。
 .TP
 .B revo switch set \fINAME\fR \fIon|off\fR
-外设开关（wifi / bluetooth / touchpad / win-key / camera）。
+外设开关（wifi / bluetooth / touchpad / win-key / camera）。触摸板走 PixArt HID
+feature report 7，需要 root 权限；摄像头 / Win 键走 EC。
 .TP
 .B revo raw-ec read \fIADDR\fR
 读取 EC 寄存器（地址支持 0x 十六进制）。
@@ -117,7 +121,7 @@ GPU 遥测、功耗范围、envycontrol 状态。
 .SS 守护与补全
 .TP
 .B revo daemon
-后台常驻：每 2 秒一行遥测摘要，evdev 全局热键；Ctrl+C 退出。
+后台常驻：每 2 秒一行遥测摘要，监听 evdev 热键事件并打印动作名；Ctrl+C 退出。
 .TP
 .B revo --json daemon
 每 2 秒一行 JSON（seq / ts_ms / hardware）。
@@ -140,14 +144,24 @@ GPU 遥测、功耗范围、envycontrol 状态。
 .B --yes
 或交互确认。
 .PP
-EC 扩展地址（大于 0xFF）在未配置
+EC 后端优先使用 acpi_call（\fB\_SB.INOU.ECRR/ECRW\fR，16 位地址，无需 bank）；
+ec_sys 后端的扩展地址（大于 0xFF）在未配置
 .B OPENREVO_EC_BANK_REG
-时一律拒绝写入。风扇曲线下发前做完整安全校验；老模具（GTX 10/16、RTX 20）
-自动拒绝写 RAM 风扇表。GPU 功耗读数带物理合理性钳制（0~2000W）。
+时一律拒绝写入。ACPI 后端下 RAM 风扇表写入默认拒绝，需要显式设置
+.B OPENREVO_ALLOW_FAN_TABLE=1
+才允许。风扇曲线下发前做完整安全校验；老模具（GTX 10/16、RTX 20）自动拒绝写
+RAM 风扇表。GPU 功耗读数带物理合理性钳制（0~500W）。
 .SH 环境
 .TP
+.B REVO_EC_BACKEND
+强制 EC 后端：\fBacpi\fR 或 \fBec_sys\fR（默认优先 acpi_call）。
+.TP
+.B OPENREVO_ALLOW_FAN_TABLE
+设为 \fB1\fR 时允许在 ACPI EC 后端下写入 / 释放 RAM 风扇表（默认拒绝）。
+.TP
 .B OPENREVO_EC_BANK_REG
-机型 EC bank 选择寄存器偏移（十六进制，如 0x00）。风扇曲线与扩展 EC 地址需要。
+ec_sys 后端的机型 EC bank 选择寄存器偏移（十六进制，如 0x00）；
+仅在强制使用 ec_sys 后端时需要。
 .TP
 .B XDG_CONFIG_HOME
 配置目录基址（默认 ~/.config），实际配置在

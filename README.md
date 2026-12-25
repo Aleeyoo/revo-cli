@@ -4,7 +4,7 @@
 
 本项目将原本运行在 Tauri + React 中的笔记本控制中心收敛为一个 **单一 Rust 二进制、零 GUI 依赖** 的 CLI，通过子命令提供实时遥测、功耗模式、CPU 功耗墙、电池阈值、显示控制、键盘灯、风扇曲线、GPU 功耗上限、外设开关与裸 EC 读写。
 
-> **当前状态**：核心功能已实现。只读功能、ACPI EC 读取与单区键盘灯（EC 通道）已在真机验证；其余写操作（风扇曲线、电池阈值、GPU 功耗、PRIME 切换等）受驱动 / 权限 / 协议限制，部分尚未实机验证。
+> **当前状态**：核心功能已实现。只读功能、ACPI EC 读取、单区键盘灯、一键强冷、摄像头 / Win 键开关与触摸板 HID 开关已在真机验证；风扇曲线、电池阈值、GPU 功耗、PRIME 切换等受驱动 / 权限 / 协议限制，部分尚未实机验证。
 
 ---
 
@@ -13,7 +13,7 @@
 - **纯命令行**：`revo status`、`revo mode set turbo`、`revo battery limit 80`……
 - **单一二进制**：Rust + clap，无 Node/pnpm/WebView/GTK/WebKitGTK 依赖。
 - **独立仓库**：全新 git 历史，不指向任何上游 remote，作为个人项目独立演进。
-- **保留真实硬件能力**：直接使用 Linux 硬件访问路径（ec_sys / sysfs / hwmon /
+- **保留真实硬件能力**：直接使用 Linux 硬件访问路径（acpi_call / ec_sys / sysfs / hwmon /
   hidraw / evdev / nvidia-smi / ryzenadj / envycontrol），不做 GUI 包装。
 
 ---
@@ -33,7 +33,7 @@
 | GPU | `revo gpu power-limit/mode/status` | 功耗上限（sudo）、PRIME 切换、状态 |
 | 外设开关 | `revo switch get/set` | Wi-Fi / 蓝牙 / 触控板 / Win 键 / 摄像头 |
 | 裸 EC | `revo raw-ec read/write` | 危险，需 `--yes` 确认 |
-| 守护进程 | `revo daemon` | 周期遥测流 + evdev 全局热键 |
+| 守护进程 | `revo daemon` | 周期遥测流 + evdev 热键事件（动作待定义） |
 | 补全 | `revo completions bash/zsh/fish` | 生成 shell 补全脚本 |
 
 ---
@@ -67,7 +67,7 @@ revo display brightness 50             # 亮度 50%
 revo display refresh 144               # 刷新率 144Hz（仅 X11）
 revo display flip                      # 屏幕 180° 翻转（仅 X11）
 revo fan boost on|off                  # 一键强冷
-revo fan curve curve.json              # 应用 EC 风扇曲线
+revo fan curve curve.json              # 应用 EC 风扇曲线（需先设 OPENREVO_ALLOW_FAN_TABLE=1）
 revo fan curve curve.json --dry-run    # 仅校验并打印表快照
 revo fan release                       # 交还 EC 固件默认曲线
 revo rgb single-zone ff2d55            # 单区常亮（#RRGGBB）
@@ -130,7 +130,7 @@ revo completions fish > ~/.config/fish/completions/revo.fish
 | :--- | :--- |
 | 语言 | Rust（edition 2021） |
 | CLI 解析 | clap（derive） |
-| 硬件访问 | ec_sys、sysfs、hwmon、hidraw、evdev、nvidia-smi、ryzenadj、envycontrol |
+| 硬件访问 | acpi_call（EC ACPI 方法）、ec_sys（后备）、sysfs、hwmon、hidraw、evdev、nvidia-smi、ryzenadj、envycontrol |
 | 数据 | serde / serde_json（EC 寄存器表、机型库） |
 | 并发 | parking_lot（配置与硬件句柄的细粒度锁） |
 
@@ -190,7 +190,7 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 | 显卡模式切换 | envycontrol | `paru -S envycontrol` |
 | 刷新率/翻转 | xrandr（仅 X11） | `sudo pacman -S xorg-xrandr` |
 | 触摸板开关 | hidraw 访问权限（PixArt HID feature report 7） | `sudo revo switch set touchpad off` |
-| 全局热键 | input 组权限 | `sudo usermod -aG input "$USER"` |
+| 全局热键 | input 组权限（T10 搁置：仅事件监听，动作待定义） | `sudo usermod -aG input "$USER"` |
 
 > 注：在 Intel 平台上，`revo status` 的 `cpu.power_w` 依赖
 > `/sys/class/powercap/intel-rapl:0/energy_uj`；该文件通常仅 root 可读，
@@ -215,15 +215,30 @@ rm -rf ~/.config/revo-cli ~/.local/share/revo-cli
 
 ---
 
+## 已知限制
+
+- **键盘灯**：仅支持单区常亮、彩虹与关灯；四分区 RGB、呼吸灯、逐键灯效未实现。
+- **全局热键（T10）**：需求未明确，已搁置；`daemon` 目前只把 `[hotkey] <action>` 打印到 stderr，不执行动作。
+- **风扇 RAM 表**：`fan curve` / `fan release` 协议尚未在 GS5AG0O 上验证；ACPI 后端默认拒绝写入，需显式设置 `OPENREVO_ALLOW_FAN_TABLE=1`。当前本机 `0x0F5F` 为 0，不建议写表。
+- **电池阈值**：ACPI 后端的 EC 写入路径尚未实测。
+- **GPU**：`gpu power-limit` 需要驱动支持 `nvidia-smi -pl`（本机驱动返回 not supported）；`gpu mode` 需要 `envycontrol`，本机未安装。
+- **显示刷新 / 翻转**：仅支持 X11/xrandr，Wayland 下不可用。
+- **机型数据**：`config/models.json` 暂无 `GS5AG0O` 精确条目，目前回退匹配 `JIAOLONG Series-X6xR55xK-B2`；本机 EC 指纹实际与 GM5AG0O 一致（project `0x10` / keyboard `0x01` / support `0x94`）。
+- **权限**：非 root 无法访问 EC（acpi_call / ec_sys）、hidraw、背光与 RAPL，`switch get` 和 `cpu.power_w` 会回退到配置值或显示 `0.0`。
+- **安装 / 卸载（T11）**：暂未测试。
+
+---
+
 ## 测试
 
 ```bash
 cargo build --release --locked
+cargo test                            # 单元测试
 ./target/release/revo status          # 只读冒烟检查
 ./target/release/revo --json status | python3 -m json.tool
 ```
 
-完整测试清单见 [docs/SMOKE.md](docs/SMOKE.md)，手动测试步骤见 [docs/TESTING.md](docs/TESTING.md)。
+完整测试清单见 [docs/SMOKE.md](docs/SMOKE.md)，手动测试步骤见 [docs/TESTING.md](docs/TESTING.md)，实机记录见 [docs/TEST-REPORT-2026-12-25.md](docs/TEST-REPORT-2026-12-25.md)。
 
 ---
 

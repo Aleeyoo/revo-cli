@@ -2,6 +2,7 @@
 
 > 用途：补齐 `docs/TESTING.md` 中需要 root、EC 或 input 组权限的测试项。
 > 记录日期：2026-12-25。执行时请从仓库根目录运行：
+> 说明：T4–T7 的输出记录于 ACPI EC 后端正本接入前；ACPI 后端结果见 [TEST-REPORT-2026-12-25.md](TEST-REPORT-2026-12-25.md) 第 15 节。
 
 ```bash
 cd /path/to/revo-cli
@@ -11,7 +12,8 @@ export REVO="$PWD/target/release/revo"
 ## 当前环境基线
 
 - 当前用户 不在 `input` 组；`sudo` 需要输入密码，暂未配置免密。
-- `ec_sys` 已加载且 `write_support=Y`，但 `/sys/kernel/debug` 仅 root 可访问；普通用户下 `ec_available: false`。
+- EC 后端优先 `acpi_call`（`/proc/acpi/call`，root-only）；`ec_sys` 也已加载且 `write_support=Y`。
+- `OPENREVO_EC_BANK_REG` 未配置；ACPI 后端不需要，ec_sys 后备需要。
 - 无 hidraw 灯控设备；未安装 `envycontrol`；无 `charge_control_end_threshold`。
 - 测试前基线：亮度 100%；CPU PL1/PL2 = 95W / 95W；GPU 功耗范围 1~140W（default 115W）；电池上限 100%；`OPENREVO_EC_BANK_REG` 未配置。
 - `ec_sys` 的绝大多数扩展寄存器（地址 > 0xFF）依赖 `OPENREVO_EC_BANK_REG`，未配置时会安全拒绝写入。

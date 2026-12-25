@@ -19,13 +19,13 @@ cat /sys/class/dmi/id/board_name
 | 命令 | 预期 | 说明 |
 | :--- | :--- | :--- |
 | `revo status` | 输出 CPU/GPU/风扇/电池/显示器读数 | CPU 功耗前两次采样间有 220ms 等待 |
-| `revo info` | 输出机型库匹配、EC 寄存器数、通道可用性 | `ec_available: false` 属正常（未加载 ec_sys） |
+| `revo info` | 输出机型库匹配、EC 寄存器数、`ec_backend` / 通道可用性 | 非 root 或未加载 acpi_call/ec_sys 时 `ec_available: false` 属正常 |
 | `revo battery get` | 电量、状态、AC 在线、充电上限 | 无阈值节点时 `charge_limit` 回退到配置值 |
 | `revo cpu get` | Intel 显示 RAPL PL1/PL2；AMD 显示提示 | 本机实测 PL1=PL2=95W |
 | `revo mode get` | 配置模式 + platform_profile + 可用选择 | 未装 power-profiles-daemon 时 choices 为空 |
 | `revo display get` | 亮度、刷新率、显示器列表 | Wayland 下刷新率仅显示 60 |
 | `revo gpu status` | NVIDIA 名称/温度/功耗/功耗范围 + envycontrol | 无独显时 `present: false` |
-| `revo fan status` | EC 可用性、bank 配置、表可访问性 | 未配 `OPENREVO_EC_BANK_REG` 时 `table_accessible: false` |
+| `revo fan status` | EC 可用性、`ec_backend`、表可访问性 | ACPI 后端或 ec_sys/bank 可用时能读取寄存器 |
 | `revo rgb info` | hidraw 检测 + EC 可用性 | 多数同方模具走 EC 通道 |
 | `revo switch get` | Wi-Fi/蓝牙/触控板/Win 键/摄像头状态 | 读取无权限要求 |
 
@@ -37,23 +37,25 @@ cat /sys/class/dmi/id/board_name
 | `revo battery limit 80` | 内核 charge_control_end_threshold 或 EC | 充电上限设为 80% |
 | `revo display brightness 50` | backlight 节点可写 | 亮度调到 50% |
 | `revo cpu set 45 75` | Intel: root+RAPL 可写；AMD: ryzenadj | PL1=45W PL2=75W |
-| `revo fan boost on` | ec_sys 写权限 或 hwmon pwm 可写 | 强冷开启 |
+| `revo fan boost on` | root + acpi_call/ec_sys 或 hwmon pwm 可写 | 强冷开启（EC `0x0751` bit `0x40`） |
 | `revo fan curve dry.json --dry-run` | 无（仅校验） | 打印 16 档表快照 |
-| `revo fan curve dry.json` | EC 写权限 + 机型 bank 偏移 | 写入风扇表 |
-| `revo rgb single-zone ff2d55` | EC 或 hidraw 可写 | 键盘灯变红 |
-| `revo gpu power-limit 120 --yes` | root/sudo + nvidia-smi | 功耗上限 120W，读回校验 |
+| `revo fan curve dry.json` | root + EC；ACPI 后端需 `OPENREVO_ALLOW_FAN_TABLE=1` | 写入风扇表（协议待验证） |
+| `revo rgb single-zone ff2d55` | root + acpi_call/ec_sys 或 hidraw | 键盘灯变红 |
+| `revo gpu power-limit 120 --yes` | root/sudo + nvidia-smi，驱动须支持 `-pl` | 功耗上限 120W；不支持时明确报错 |
 | `revo gpu mode hybrid --yes` | envycontrol + root | 请求切混合模式（重启生效） |
 | `revo switch set win-key off` | EC 可写 | 锁定 Win 键 |
-| `revo raw-ec read 0x4F` | ec_sys | 读回寄存器值 |
-| `revo raw-ec write 0x4F 1 --yes` | ec_sys write_support=1 + 写权限 | 写入寄存器 |
+| `revo switch set touchpad off` | /dev/hidraw root 权限 | 触摸板关闭（HID report 7） |
+| `revo switch set camera off` | EC 可写（ACPI） | 摄像头关闭 |
+| `revo raw-ec read 0x0740` | root + acpi_call 或 ec_sys/bank | 读回寄存器值（GS5AG0O 期望 0x10） |
+| `revo raw-ec write 0x4F 1 --yes` | root + acpi_call 或 ec_sys write_support=1 | 写入寄存器 |
 
 ## 3. 安全拒绝路径（必须验证）
 
 | 命令 | 预期 |
 | :--- | :--- |
 | `revo raw-ec write 0x4F 1`（无 `--yes`） | 交互询问，输入 n 后退出码 1，提示「已取消」 |
-| `revo raw-ec read 0x4F`（无 ec_sys） | 退出码 1，明确提示需 ec_sys 与 bank 配置 |
-| `revo fan curve x.json`（无 bank 配置） | 退出码 1，明确拒绝写入，不盲写 |
+| `revo raw-ec read 0x4F`（无 EC 权限 / acpi_call 不可用） | 退出码 1，明确提示需 acpi_call 或 ec_sys/bank |
+| `revo fan curve curve.json`（无 EC 权限或未设门控） | 退出码 1，明确拒绝写入，不盲写 |
 | `revo gpu power-limit 120`（无 root） | 退出码 1，给出 sudo 指引 |
 
 ## 3.5 daemon 模式

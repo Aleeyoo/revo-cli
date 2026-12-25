@@ -2,8 +2,8 @@
 
 > 依据：`docs/TESTING.md` 手动测试手册
 > 执行时间：2026-12-25 15:02–15:04（+08:00）
-> 代码版本：`075ebc9`（工作区含 README/PLAN 文案修改，未改代码）
-> 结论：只读功能、帮助输出与安全拒绝路径全部通过；当前环境可验证的写操作 `mode set` 通过；其余写操作因缺少 root / EC / hidraw / envycontrol 前置条件而被安全拒绝，未改动硬件。发现 5 项值得修复或关注的问题，见第 10 节。
+> 初始执行版本：`075ebc9`；后续 root / ACPI 复测与修复见第 13–15 节及 git 历史。
+> 结论：只读、帮助、安全拒绝路径与 `mode set` / `cpu set` / ACPI EC 读取 / 单区灯效 / fan boost / 摄像头 / Win 键 / 触摸板 HID 开关已实测通过；`gpu power-limit` 本机驱动不支持，`gpu mode` 缺 envycontrol；T10 热键搁置、T11 安装卸载未测试。
 > 待手动执行：需要 root / input 组权限的测试项见 [ROOT-TESTS.md](ROOT-TESTS.md)。
 
 ## 1. 测试环境

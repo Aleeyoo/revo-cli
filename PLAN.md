@@ -1,7 +1,7 @@
 # revo-cli 计划书
 
-> 版本：0.3
-> 状态：阶段 0~5 主体已完成；只读功能已实机验证，写操作已实现、待具备权限的实机验证
+> 版本：0.4
+> 状态：阶段 0~6 主体已完成；只读、ACPI EC、单区灯效、强冷、外设开关（含触摸板 HID）已实机验证；T10 热键搁置、T11 安装卸载未测试
 > 更新时间：2026-12-25
 
 ---
@@ -46,17 +46,18 @@
 | 实时遥测 | ✅ 高 | `status` | hwmon + RAPL/amdgpu + nvidia-smi |
 | 功耗模式 | ✅ 高 | `mode` | power-profiles-daemon / platform_profile |
 | CPU 功耗墙 | ✅ 高 | `cpu` | Intel RAPL / AMD ryzenadj |
-| 电池阈值 | ✅ 高 | `battery` | charge_control_end_threshold |
+| 电池阈值 | ✅ 高 | `battery` | charge_control_end_threshold 或 EC（ACPI，待实测） |
 | 屏幕亮度/刷新/翻转 | ✅ 高 | `display` | backlight + xrandr（刷新/翻转仅 X11） |
-| 键盘 RGB 单区 | ✅ 高 | `rgb` | hidraw ITE 8291 或 EC 寄存器 |
-| 设备开关 | ✅ 高 | `switch` | EC 或 sysfs |
-| 机型信息/预设 | ✅ 高 | `info` | models.json + dmi |
-| GPU 功耗上限 | ⚠️ 中 | `gpu power-limit` | sudo nvidia-smi |
-| 风扇曲线 | ⚠️ 中 | `fan curve` | EC RAM 96 字节表，需机型 bank 偏移 |
-| 键盘四分区 | ⚠️ 低 | `rgb four-zone` | 仅四分区机型，包格式因模具而异 |
+| 键盘 RGB 单区 | ✅ 高 | `rgb` | Uniwill EC（ACPI，实测）或 hidraw ITE 8291 |
+| 设备开关 | ✅ 高 | `switch` | EC / HID report 7（触摸板）/ rfkill / xinput |
+| 触摸板开关 | ✅ 高 | `switch set touchpad` | PixArt HID feature report 7（已实测） |
+| 机型信息/预设 | ✅ 高 | `info` | models.json + dmi（GS5AG0O 暂无精确条目） |
+| GPU 功耗上限 | ⚠️ 中 | `gpu power-limit` | sudo nvidia-smi；驱动须支持 `-pl`，本机不支持 |
+| 风扇曲线 | ⚠️ 中 | `fan curve` | EC RAM 96 字节表；ACPI 后端默认门控，待协议验证 |
+| 键盘四分区 | ⚠️ 低 | `rgb four-zone` | 未实现（暂缓，仅四分区机型） |
 | 显卡模式切换 | ⚠️ 中 | `gpu mode` | envycontrol，重启生效 |
-| 全局热键 | ✅ 已实现 | `daemon` | evdev 后台监听 + 周期遥测流 |
-| 裸 EC 读写 | ⚠️ 中 | `raw-ec` | 危险，需 --yes 确认 |
+| 全局热键 | ⏸ 搁置 | `daemon` | 仅 evdev 事件监听并打印动作名；动作待需求明确 |
+| 裸 EC 读写 | ⚠️ 中 | `raw-ec` | acpi_call / ec_sys；危险，需 --yes 确认 |
 
 ---
 
@@ -74,7 +75,7 @@ revo-cli/
     ├── output.rs        # 统一输出（人类可读 / JSON / 错误码）
     ├── hal/             # Linux 硬件抽象层（零 GUI / clap 依赖）
     │   ├── mod.rs
-    │   ├── ec.rs        # ec_sys 直读直写 + bank 映射
+    │   ├── ec.rs        # acpi_call 优先（16 位地址）+ ec_sys/bank 后备
     │   ├── ec_rgb.rs    # EC 单区灯控
     │   ├── fan.rs       # EC RAM 风扇表
     │   ├── hwmon.rs     # 温度 / 风扇 / 频率 / RAPL 采样
@@ -86,6 +87,7 @@ revo-cli/
     │   ├── registry.rs  # EC 寄存器表
     │   ├── modeldb.rs   # 机型库
     │   ├── rgb.rs       # ITE hidraw 灯控
+    │   ├── touchpad.rs  # PixArt HID feature report 7 触摸板开关
     │   └── elevate.rs   # CLI 同步提权（sudo）
     └── commands/        # 子命令实现
         ├── mod.rs
@@ -129,19 +131,19 @@ revo-cli/
 - [x] `info` 机型库 / 预设查询（真机验证：极光 Pro GS5AG0O）
 - [x] `hal::hwmon`、`hal::sysfs`、`hal::gpu`（读路径）
 
-### 阶段 2：常用写操作 ✅（已实现，写路径待实机验证）
+### 阶段 2：常用写操作 ✅（mode / cpu 已实测，battery / display 待补测）
 - [x] `mode` 功耗模式
 - [x] `battery` 阈值
 - [x] `display` 亮度 / 刷新率 / 翻转
 - [x] `cpu` PL1/PL2（RAPL / ryzenadj 路由）
 - [x] `fan boost`
 
-### 阶段 3：灯效与风扇 ✅（已实现，待实机验证）
+### 阶段 3：灯效与风扇 ✅（RGB 单区 / fan boost 已实测，fan curve 待验证）
 - [x] `rgb single-zone`（EC / hidraw 双通道路由）
 - [x] `fan curve`（EC 风扇表，含 bank 未配置时拒绝写入 + --dry-run）
 - [ ] `rgb four-zone`（暂缓，仅四分区机型）
 
-### 阶段 4：GPU 与高级 / 危险操作 ✅（已实现，待实机验证）
+### 阶段 4：GPU 与高级 / 危险操作 ✅（switch / raw-ec 部分实测，GPU 受限）
 - [x] `gpu power-limit`（sudo nvidia-smi，读回校验）
 - [x] `gpu mode`（envycontrol）
 - [x] `raw-ec read/write`（--yes 保护，已冒烟验证拒绝路径）
@@ -155,6 +157,16 @@ revo-cli/
 - [x] 冒烟测试清单与实机验证记录（docs/SMOKE.md）
 - [x] man page（man/revo.1）+ shell 补全（`revo completions`，基于 clap_complete）
 
+### 阶段 6：ACPI EC 后端与 Uniwill 协议适配 ✅（2026-12-25）
+- [x] 确认 GS5AG0O EC 指纹与 GM5AG0O 一致：`0x0740=0x10`、`0x073C=0x01`、`0x0766=0x94`
+- [x] 新增 `acpi_call` EC 后端（`\_SB.INOU.ECRR/ECRW`），无需 bank 寄存器
+- [x] 按 uni-4-linux 协议重写单区 RGB 灯控（实测生效）
+- [x] `fan boost` 改为 `0x0751` bit `0x40` 读-改-写（实测 `0xA0 ↔ 0xE0`）
+- [x] 触摸板改用 PixArt HID feature report 7（实测生效）
+- [x] 摄像头 / Win 键 EC 开关（实测生效）
+- [ ] `fan curve` / `battery limit` 的 ACPI 写入验证
+- [ ] T10 全局热键动作（需求未明确，搁置）
+
 ---
 
 ## 5. 里程碑
@@ -163,7 +175,7 @@ revo-cli/
 | :--- | :--- | :--- |
 | M1 | 骨架 + 只读命令 | `revo status`、`revo info` 可运行，能输出真实读数 |
 | M2 | 常用写命令 | `mode/battery/display/cpu` 可运行，错误处理清晰 |
-| M3 | 灯效 + 风扇 | `rgb`/`fan` 可运行，bank 未配置时安全拒绝 |
+| M3 | 灯效 + 风扇 | `rgb`/`fan` 可运行，EC 不可用或协议未验证时安全拒绝 |
 | M4 | GPU + 裸 EC | `gpu`/`raw-ec` 可运行，危险操作有 --yes 保护 |
 | M5 | 发布就绪 ✅ | 单二进制（约 1.3 MB）、--json 覆盖、PKGBUILD、文档齐全 |
 
@@ -173,9 +185,10 @@ revo-cli/
 
 | 风险 | 等级 | 对策 |
 | :--- | :--- | :--- |
-| 写操作路径尚未在具备权限的实机上验证 | 高 | 读路径优先验证；写操作默认安全拒绝，并保留清晰报错与回退 |
+| 剩余未验证写路径（fan curve / battery limit / GPU mode） | 中 | 读路径优先验证；写操作默认安全拒绝，并保留清晰报错与回退 |
 | EC 写错寄存器导致硬件损坏 | 高 | 寄存器范围断言 + 黑名单 + `--yes` 确认 + 只读探测 |
-| 风扇曲线 bank 偏移缺失 | 中 | 未配置时明确拒绝，不猜测写入 |
+| 风扇 RAM 表协议机型相关 | 中 | ACPI 后端默认门控 `OPENREVO_ALLOW_FAN_TABLE=1`；`0x0F5F=0` 时不写入 |
+| EC 协议跨机型差异 | 中 | 以 EC 指纹确认兼容；acpi_call 需 root；保留 ec_sys/bank 后备与安全拒绝 |
 | 提权体验（sudo 缓存 / 终端） | 中 | CLI 运行于终端，失败时给出清晰的 sudo 与 sudoers 指引 |
 | 与上游的协议与许可边界 | 中 | 保留 GPL-3.0 与版权声明；README 明示来源与独立性 |
 | 屏幕刷新 / 翻转仅支持 X11 | 低 | 检测会话类型，Wayland 下明确提示「不可用」 |
@@ -190,3 +203,7 @@ revo-cli/
   模式；GPU 功耗字段改为 f64 并做物理合理性钳制；灯效状态持久化。
 - **2026-12-25**：发布准备。提交 Cargo.lock（支持 `--locked` 可复现构建）、PKGBUILD、
   安装脚本与冒烟清单；写路径实机验证列为后续任务。
+- **2026-12-25**：完成 root 实测与 ACPI EC 后端接入。确认 GS5AG0O 的 EC 指纹与 GM5AG0O
+  一致（project `0x10`、keyboard `0x01`、support `0x94`），改用 `acpi_call` 的
+  `\_SB.INOU.ECRR/ECRW` 访问 16 位地址；单区灯效、fan boost、触摸板 HID、摄像头/Win 键实测通过。
+  本机 GPU 驱动不支持 `nvidia-smi -pl`；T10 热键搁置，T11 安装卸载未测试。
